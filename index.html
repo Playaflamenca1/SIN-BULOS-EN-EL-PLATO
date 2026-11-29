@@ -1080,6 +1080,22 @@
     @keyframes rsDrop { 0% { transform: translateY(-220px); opacity: 0; } 55% { transform: translateY(10px); opacity: 1; } 78% { transform: translateY(-7px); } 100% { transform: translateY(0); } }
     .dust { fill: rgba(255,255,255,.7); transform-box: fill-box; transform-origin: center; animation: rsDust .65s ease-out forwards; pointer-events: none; }
     @keyframes rsDust { 0% { opacity: .8; transform: translateY(0) scale(.6); } 100% { opacity: 0; transform: translateY(-14px) scale(1.9); } }
+
+    .fdec { pointer-events: none; } .building .fdec { pointer-events: auto; cursor: pointer; } .building { cursor: crosshair; }
+    .fdec.fsel { filter: drop-shadow(0 0 6px #fffaf0); }
+    .lamp-glow { opacity: 0; transition: opacity .8s; pointer-events: none; }
+    #villageSvg[data-mood="1"] .lamp-glow { opacity: .6; } #villageSvg[data-mood="2"] .lamp-glow { opacity: 1; }
+    .chk { animation: rsHop 1.4s ease-in-out infinite; } @keyframes rsHop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .beam { animation: rsSpin 8s linear infinite; } @keyframes rsSpin { to { transform: rotate(360deg); } }
+    .beacon, .waves { animation: rsBlink 1.4s ease-in-out infinite; } @keyframes rsBlink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+    .swing { transform-origin: 0 -48px; animation: rsSwing 2.4s ease-in-out infinite; } @keyframes rsSwing { 0%,100% { transform: rotate(14deg); } 50% { transform: rotate(-14deg); } }
+    .wave { transform-origin: 2px -50px; animation: rsWave 1.6s ease-in-out infinite; } @keyframes rsWave { 0%,100% { transform: skewY(0); } 50% { transform: skewY(8deg); } }
+    #roomTaskBar { font-size: .82rem; font-weight: 800; padding: .35rem .6rem; margin-bottom: .35rem; border-radius: 10px; background: rgba(255,255,255,.7); border: 2px solid #19181d; }
+    #roomTaskBar span { margin-left: .4rem; color: #166534; } #roomTaskBar i { font-weight: 600; opacity: .8; }
+    #roomFact { position: absolute; left: 12px; right: 12px; top: 40px; z-index: 6; padding: .55rem .8rem; border-radius: 14px; background: #fffaf0; color: #19181d; border: 2.5px solid #19181d; box-shadow: 0 8px 22px rgba(0,0,0,.35); font-size: .85rem; line-height: 1.35; opacity: 0; transform: translateY(-8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+    #roomFact.on { opacity: 1; transform: none; pointer-events: auto; } #roomFact small { display: block; margin-top: .25rem; opacity: .85; }
+    #roomFact .askb { display: flex; gap: .4rem; margin-top: .4rem; } #roomFact .askb button { flex: 1; padding: .4rem; border-radius: 10px; border: 2.5px solid #19181d; font-weight: 900; cursor: pointer; background: #ffe4e6; }
+    #roomFact .askb button:last-child { background: #dcfce7; }
 </style>
 
 <script>
@@ -1390,6 +1406,11 @@
         </div>
 
         <div id="campusList" style="display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 .6rem;"></div>
+        <div id="buildPanel" class="cls-box" style="margin:.5rem 0;padding:.55rem .7rem;">
+          <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap"><b>🛠️ Modo construir</b><span class="muted bp-count"></span>
+            <button class="nav-pill pill-mint bp-toggle" onclick="buildToggle()">🛠️ Construir</button><button class="nav-pill pill-pink bp-del" style="display:none" onclick="buildDelete()">🗑️ Quitar</button></div>
+          <div class="muted bp-state" style="margin:.25rem 0"></div><div class="bp-list" style="display:flex;flex-wrap:wrap;gap:.35rem"></div>
+        </div>
 
         <div class="village-canvas-wrap" id="villageCanvasWrap">
           <canvas id="terrainCanvas"></canvas>
@@ -1453,7 +1474,7 @@
               </g>
 
               <g id="campusLayer"></g>
-              <g id="villageDecorLayer"></g>
+              <g id="villageDecorLayer"></g><g id="freeDecorLayerVG"></g>
               <g id="livingActorsLayer"></g>
 
               <rect id="ambientTintRect" x="-1400" y="-700" width="4800" height="2500" fill="#ff9f43" opacity="0" pointer-events="none"/>
@@ -3963,6 +3984,7 @@
         g.beginPath(); g.moveTo(x, y - T / 4 - 0.7); g.lineTo(x + T / 2 + 0.9, y); g.lineTo(x, y + T / 4 + 0.7); g.lineTo(x - T / 2 - 0.9, y); g.closePath(); g.fill();
       }
 
+      WORLD.kinds = kinds; WORLD.N = N;
       const world = document.createElement("canvas"); world.width = W; world.height = H;
       const c = world.getContext("2d");
       c.fillStyle = "rgb(22,92,138)"; c.fillRect(0, 0, W, H);
@@ -4240,13 +4262,14 @@
           <g class="dropwrap"><g class="art" transform="scale(${it.scale})">${renderCustomPropArtwork(it.id, it.cat, "#19181d")}</g></g>
           <g class="sparks"><circle class="sp" cx="-16" cy="-6" r="3"/><circle class="sp" cx="4" cy="-14" r="2.4"/><circle class="sp" cx="20" cy="-4" r="3.2"/></g>
           <g class="lbl" pointer-events="none"><rect x="${-w / 2}" y="40" width="${w}" height="18" rx="9" fill="#19181d" opacity=".94"/><text x="0" y="52.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fffaf0">${label}</text></g>
+          <g class="rm" onclick="rsUseItem('${it.id}')"><circle cx="-46" cy="-44" r="12" fill="#16a34a" stroke="#fff" stroke-width="2.4"/><text x="-46" y="-39.6" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">▶</text></g>
           <g class="rm" onclick="toggleInteriorItem('${it.id}')"><circle cx="46" cy="-44" r="12" fill="#e11d48" stroke="#fff" stroke-width="2.4"/><text x="46" y="-39.6" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">✕</text></g>
         </g>`;
       }).join("");
       const present = LIVING_ACTORS.filter(a => a.waypoints.some(w => w.room === room));
       const crew = [...present, ...LIVING_ACTORS.filter(a => !present.includes(a))].slice(0, 3);
       const scenes = getRoomActorScenes(room);
-      const actorsSvg = crew.map(a => `<g id="ra_${a.id}" class="ra" style="cursor:pointer" onclick="focusMascotaInScene(${LIVING_ACTORS.indexOf(a)})"><ellipse cx="118" cy="230" rx="58" ry="12" fill="#000" opacity=".3" filter="url(#rsBlur)"/>${miniFlamingoG(a)}</g>`).join("");
+      const actorsSvg = crew.map(a => `<g id="ra_${a.id}" class="ra" style="cursor:pointer" onclick="rsAsk('${a.id}')"><ellipse cx="118" cy="230" rx="58" ry="12" fill="#000" opacity=".3" filter="url(#rsBlur)"/>${miniFlamingoG(a)}</g>`).join("");
       const bubblesSvg = crew.map(a => `<g id="rb_${a.id}" class="rb" pointer-events="none"><rect x="-60" y="-13" width="120" height="22" rx="11" fill="#fffaf0" stroke="#19181d" stroke-width="2"/><text class="m" x="0" y="2" text-anchor="middle" font-size="10" font-weight="900" fill="#19181d"></text></g>`).join("");
       svg.setAttribute("viewBox", "0 0 980 440");
       svg.innerHTML = `
@@ -4277,6 +4300,258 @@
       RoomSim.order = ""; rsBindDrag(svg);
       if (!RoomSim.raf) { RoomSim.last = 0; RoomSim.raf = requestAnimationFrame(rsTick); }
     };
+
+    // ===================== ISLA 2.0: espacios nuevos, modo construir y salas interactivas =====================
+    const TODAY = () => new Date().toISOString().slice(0, 10);
+    function islaState() {
+      state.freeDecor = state.freeDecor || []; state.roomTask = state.roomTask || {};
+      if (!state.asked || state.asked.day !== TODAY()) state.asked = { day: TODAY(), codes: [] };
+      return state;
+    }
+    function givePts(n, why) {
+      state.pts += n; saveState();
+      try { renderAldea(); renderMascotaView(); } catch (_) { }
+      showToast(`+${n} pts · ${why}`);
+    }
+
+    // ---------- Salas nuevas (los datos siguen el mismo formato que las existentes) ----------
+    const SLOT10 = [[135, 142, 1.38], [845, 142, 1.38], [215, 242, 1.48], [405, 242, 1.48], [585, 242, 1.48], [775, 242, 1.48], [165, 368, 1.56], [385, 368, 1.52], [605, 368, 1.52], [825, 368, 1.58]];
+    const th = (id, name, wall, floor, accent) => ({ id, name, wall, floor, accent });
+    const NEW_ROOMS = {
+      cocina: { badge: "🍳 GRAN ESPACIO · COMEDOR-COCINA", title: "Comedor-Cocina · Producto real y técnicas", desc: "Aquí se cocina con producto real. Coloca fuegos, ollas y mesas, y mira cómo trabajan los flamencos.",
+        themes: [th("calida", "Cocina Cálida", "#fde7c8", "#c9a27a", "#e8590c"), th("menta", "Cocina Menta", "#d8f3e6", "#8cc5a8", "#059669"), th("nocturno", "Cocina de Noche", "#2b2f45", "#1b1e2e", "#fbbf24")],
+        catalog: [["cocinaFuego", "🔥", "Cocina de Fuego"], ["sarten", "🍳", "Sartenes de Hierro"], ["olla", "🍲", "Olla Grande"], ["horno", "🥖", "Horno de Pan"], ["aceite", "🫒", "Aceite de Oliva"], ["tabla", "🔪", "Tabla de Cortar"], ["despensa", "🧊", "Despensa Fría"], ["mesaComedor", "🍽️", "Mesa del Comedor"]],
+        presets: ["Cocer al vapor conserva más vitaminas hidrosolubles que hervir en mucha agua", "Congelar no destruye los nutrientes de las verduras", "El aceite de oliva virgen extra es estable para cocinar en casa"] },
+      biblioteca: { badge: "📚 GRAN ESPACIO · BIBLIOTECA DE FUENTES", title: "Biblioteca · Cómo comprobar una afirmación", desc: "Un rincón tranquilo para aprender a mirar las pruebas antes de creerse un titular.",
+        themes: [th("violeta", "Biblioteca Violeta", "#ece4f7", "#a58bc9", "#7c3aed"), th("madera", "Biblioteca de Madera", "#f1e0c5", "#b98f5f", "#b45309"), th("nocturno", "Lectura Nocturna", "#251f3a", "#171327", "#a78bfa")],
+        catalog: [["estanteriaAlta", "📚", "Estantería Alta"], ["mesaLectura", "📖", "Mesa de Lectura"], ["globoMundo", "🌍", "Globo del Mundo"], ["escalera", "🪜", "Escalera"], ["lamparaEstudio", "💡", "Lámpara de Estudio"], ["sillon", "🛋️", "Sillón de Lectura"], ["fichero", "🗂️", "Fichero de Fuentes"], ["reloj", "🕰️", "Reloj de Pared"]],
+        presets: ["Pregunta siempre: ¿quién lo dice y qué pruebas tiene?", "Una anécdota no es una prueba", "Que dos cosas ocurran a la vez no significa que una cause la otra"] },
+      mercado: { badge: "🛒 GRAN ESPACIO · MERCADO REAL", title: "Mercado Real · Producto de temporada", desc: "Puestos de fruta, verdura y pescado. Aprende a leer etiquetas y a elegir de temporada.",
+        themes: [th("soleado", "Mercado Soleado", "#fff1c9", "#d9b97e", "#d97706"), th("fresco", "Mercado Fresco", "#dcf3ea", "#8fc9b0", "#059669"), th("nocturno", "Mercado de Noche", "#2c2f3c", "#1d1f2a", "#fb923c")],
+        catalog: [["puestoFruta", "🍎", "Puesto de Fruta"], ["puestoVerdura", "🥬", "Puesto de Verdura"], ["pescaderia", "🐟", "Pescadería"], ["cestas", "🧺", "Cestas de Mimbre"], ["balanzaMercado", "⚖️", "Balanza del Puesto"], ["toldo", "🎪", "Toldo a Rayas"], ["carretilla", "🛒", "Carretilla"], ["cartelTemporada", "🪧", "Cartel de Temporada"]],
+        presets: ["Fruta y verdura de temporada: más sabor y suele salir más barata", "«Natural» en una etiqueta no significa «más sano»", "En la lista de ingredientes, el primero es el que más hay"] },
+      granja: { badge: "🐔 GRAN ESPACIO · GRANJA", title: "Granja · De dónde viene lo que comemos", desc: "Gallinas, colmenas y tractor. Descubre el origen de huevos, leche y miel.",
+        themes: [th("campo", "Campo Verde", "#e3f4cf", "#8dbb62", "#4d7c0f"), th("heno", "Heno Dorado", "#fbeab5", "#c9a54d", "#a16207"), th("nocturno", "Granja de Noche", "#25301f", "#162015", "#a3e635")],
+        catalog: [["gallinero", "🐔", "Gallinero"], ["pajar", "🌾", "Pajar"], ["abrevadero", "💧", "Abrevadero"], ["colmenar", "🐝", "Colmenar"], ["tractor", "🚜", "Tractor"], ["vaca", "🐄", "Vaquita"], ["huevos", "🥚", "Cesta de Huevos"], ["granjero", "🧑‍🌾", "Granjero de Paja"]],
+        presets: ["El color de la cáscara del huevo no cambia su valor nutricional", "La miel sigue siendo azúcar libre: se disfruta con moderación", "Los huevos caben en una alimentación saludable para la mayoría de personas"] },
+      radio: { badge: "📻 GRAN ESPACIO · RADIO BULOS", title: "Radio Bulos · Verificamos en directo", desc: "Estudio de radio donde se desmienten bulos virales. Coloca micrófonos, mesas de mezclas y paneles de noticias.",
+        themes: [th("directo", "Estudio en Directo", "#e5ecff", "#7d8fc4", "#dc2626"), th("retro", "Radio Retro", "#f6e3c6", "#b48b5d", "#c2410c"), th("nocturno", "Madrugada", "#1f2438", "#121626", "#f43f5e")],
+        catalog: [["microfono", "🎙️", "Micrófono"], ["mesaMezclas", "🎛️", "Mesa de Mezclas"], ["antena", "📡", "Antena"], ["cascos", "🎧", "Cascos"], ["panelNoticias", "📰", "Panel de Noticias"], ["luzDirecto", "🔴", "Luz de Directo"], ["sofaInvitados", "🛋️", "Sofá de Invitados"], ["cafeteraRadio", "☕", "Cafetera"]],
+        presets: ["Un titular alarmista busca clics, no informar", "Antes de compartir, busca la fuente original", "Comprueba una noticia en dos fuentes fiables"] }
+    };
+    Object.entries(NEW_ROOMS).forEach(([id, r]) => { r.catalog = r.catalog.map(c => ({ id: c[0], icon: c[1], name: c[2] })); r.auto = true; INTERIORS_META[id] = r; });
+    ROOM_VERBS.cocina = "Cocinando con"; ROOM_VERBS.biblioteca = "Consultando"; ROOM_VERBS.mercado = "Eligiendo en"; ROOM_VERBS.granja = "Cuidando"; ROOM_VERBS.radio = "Grabando con";
+
+    const _gdip = getDedicatedItemPlacement;
+    getDedicatedItemPlacement = function (room, itemId, i) {
+      const m = INTERIORS_META[room];
+      if (m && m.auto) { const k = Math.max(0, m.catalog.findIndex(c => c.id === itemId)), s = SLOT10[k % 10]; return { x: s[0], y: s[1], scale: s[2], zone: "" }; }
+      return _gdip(room, itemId, i);
+    };
+    const _grs = getRoomActorScenes;
+    getRoomActorScenes = function (room) { let s; try { s = _grs(room); } catch (_) { } return s && s.length ? s : _grs("lab"); };
+    const _rcpa = renderCustomPropArtwork;
+    renderCustomPropArtwork = function (id, cat, ink) {
+      const m = INTERIORS_META[RoomSim.room || currentInteriorId];
+      if (m && m.auto) return `<ellipse cx="0" cy="26" rx="34" ry="9" fill="#000" opacity=".24"/><rect x="-30" y="-2" width="60" height="26" rx="9" fill="#c88d55" stroke="${ink}" stroke-width="2.6"/><rect x="-30" y="-2" width="60" height="9" rx="6" fill="#e0a86b" stroke="${ink}" stroke-width="2.2"/><text x="0" y="-4" text-anchor="middle" font-size="46">${cat && cat.icon || "✨"}</text>`;
+      return _rcpa(id, cat, ink);
+    };
+
+    // ---------- Requisitos de puntos para colocar objetos dentro de las salas ----------
+    const itemReq = (room, id) => { const k = INTERIORS_META[room].catalog.findIndex(c => c.id === id); return k < 3 ? 0 : 30 * (k - 2); };
+    const _tii = toggleInteriorItem;
+    toggleInteriorItem = function (id) {
+      const st = state.interiors[currentInteriorId];
+      if (st && !st.items.includes(id) && state.pts < itemReq(currentInteriorId, id)) { showToast(`🔒 Necesitas ${itemReq(currentInteriorId, id)} pts (te faltan ${itemReq(currentInteriorId, id) - state.pts})`); return; }
+      _tii(id);
+    };
+    fillAllInteriorItems = function () {
+      const meta = INTERIORS_META[currentInteriorId], st = state.interiors[currentInteriorId]; if (!meta || !st) return;
+      const ok = meta.catalog.filter(c => state.pts >= itemReq(currentInteriorId, c.id)).map(c => c.id);
+      st.items = [...new Set([...st.items, ...ok])]; saveState(); renderInteriorModal();
+      showToast(ok.length < meta.catalog.length ? `Puesto todo lo desbloqueado (${ok.length}/${meta.catalog.length})` : "🎉 ¡Todo el equipamiento instalado!");
+    };
+    const ROOM_TABS = [["lab", "🔬 Laboratorio"], ["aula", "🏫 Clase"], ["huerto", "🥕 Huerto"], ["correo", "📮 Buzón"], ["pista", "🏃 Pista"], ["gimnasio", "🏋️ Gimnasio"], ["cocina", "🍳 Cocina"], ["biblioteca", "📚 Biblioteca"], ["mercado", "🛒 Mercado"], ["granja", "🐔 Granja"], ["radio", "📻 Radio"]];
+    const spaceReq = id => { const c = CAMPUS.find(x => x.id === id); return c && c.req || 0; };
+    const _obi = openBuildingInterior;
+    openBuildingInterior = function (id) { if (state.pts < spaceReq(id)) { showToast(`🚧 ${(CAMPUS.find(c => c.id === id) || {}).n || id}: te faltan ${spaceReq(id) - state.pts} pts`); return; } _obi(id); };
+    const _rim = renderInteriorModal;
+    renderInteriorModal = function () {
+      _rim(); islaState();
+      document.querySelectorAll("#intShopButtons .skin-btn").forEach(b => {
+        const m = /toggleInteriorItem\('([^']+)'\)/.exec(b.getAttribute("onclick") || ""); if (!m) return;
+        const st = state.interiors[currentInteriorId], req = itemReq(currentInteriorId, m[1]);
+        if (!st.items.includes(m[1]) && state.pts < req) { b.style.opacity = ".6"; b.lastElementChild.textContent = `🔒 ${req}p`; }
+      });
+      const first = document.querySelector('#interiorModalBg .nav-pill[onclick*="openBuildingInterior(\'lab\')"]');
+      if (first) {
+        const box = first.parentElement, close = box.querySelector(".pencil-btn");
+        box.innerHTML = ROOM_TABS.map(([id, n]) => { const r = spaceReq(id), lock = state.pts < r;
+          return `<button class="nav-pill ${id === currentInteriorId ? "pill-mint" : "pill-cream"}" ${lock ? 'style="opacity:.6"' : ""} onclick="openBuildingInterior('${id}')">${lock ? "🔒 " : ""}${n}${lock ? " · " + r + "p" : ""}</button>`; }).join("");
+        box.appendChild(close);
+      }
+      rsTaskBar();
+    };
+
+    // ---------- Edificios nuevos de la isla ----------
+    const cottage = (o) => `<g transform="scale(${o.k})"><ellipse cx="4" cy="34" rx="82" ry="19" fill="#000" opacity=".25"/>
+      <polygon points="-64,-6 0,26 0,76 -64,44" fill="${o.w1}" ${OL}/><polygon points="64,-6 0,26 0,76 64,44" fill="${o.w2}" ${OL}/>
+      ${o.extra || ""}<polygon points="-72,-8 0,-48 72,-8 0,30" fill="${o.r1}" ${OL}/><polygon points="0,-48 72,-8 0,30" fill="${o.r2}" ${OL}/>
+      <g fill="#8ec9ee" stroke="#1a1712" stroke-width="1.8"><polygon points="-54,6 -38,14 -38,32 -54,24"/><polygon points="-30,18 -14,26 -14,44 -30,36"/><polygon points="14,26 30,18 30,36 14,44"/><polygon points="38,14 54,6 54,24 38,32"/></g>
+      <polygon points="-9,31 9,31 9,72 -9,72" fill="#7a4a24" ${OL}/><rect x="-26" y="-30" width="52" height="15" rx="3" fill="#fffaf0" stroke="#1a1712" stroke-width="1.8"/><text x="0" y="-18.5" text-anchor="middle" font-size="12">${o.icon}</text></g>`;
+    const bLabel = (n, y) => `<g pointer-events="none" transform="translate(0 ${y})"><rect x="${-(n.length * 3.6 + 16)}" y="-10" width="${n.length * 7.2 + 32}" height="19" rx="9.5" fill="#fffaf0" stroke="#1a1712" stroke-width="1.8"/><text x="0" y="3" text-anchor="middle" font-size="10" font-weight="900" fill="#1a1712">${n} (Entrar)</text></g>`;
+    const wrapB = (id, x, y, inner, name, ly) => `<g class="scene-hotspot" transform="translate(${x} ${y})" onclick="openBuildingInterior('${id}')">${inner}${bLabel(name, ly)}</g>`;
+    const stall = (dx, dy, c, fruit) => `<g transform="translate(${dx} ${dy})"><polygon points="-34,-2 0,14 34,-2 0,-18" fill="#c88d55" ${OL}/><polygon points="-34,-2 0,14 0,26 -34,10" fill="#9b6a3c" ${OL}/><polygon points="34,-2 0,14 0,26 34,10" fill="#7d5530" ${OL}/>
+      ${[0, 1, 2, 3].map(i => `<polygon points="${-36 + i * 18},${-30 + i * 4.5} ${-18 + i * 18},${-21 + i * 4.5} ${-18 + i * 18},${-10 + i * 4.5} ${-36 + i * 18},${-19 + i * 4.5}" fill="${i % 2 ? "#fffaf0" : c}" stroke="#1a1712" stroke-width="1.4"/>`).join("")}
+      ${fruit.map((f, i) => `<circle cx="${-14 + i * 10}" cy="${2 + (i % 2) * 5}" r="4.6" fill="${f}" stroke="#1a1712" stroke-width="1.2"/>`).join("")}</g>`;
+    const mercadoSvg = (x, y) => wrapB("mercado", x, y, `<ellipse cx="0" cy="40" rx="150" ry="40" fill="#000" opacity=".22"/>${stall(-78, 6, "#e03131", ["#e03131", "#f08c00", "#e03131", "#f08c00"])}${stall(78, 6, "#2f9e44", ["#51cf66", "#2f9e44", "#94d82d", "#51cf66"])}${stall(0, 40, "#1c7ed6", ["#adb5bd", "#ced4da", "#adb5bd", "#ced4da"])}<rect x="-3" y="-60" width="6" height="40" fill="#6d4222"/><rect x="-46" y="-80" width="92" height="22" rx="4" fill="#fffaf0" stroke="#1a1712" stroke-width="2"/><text x="0" y="-64" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1712">🛒 MERCADO</text>`, "🛒 Mercado Real", 88);
+    const granjaSvg = (x, y) => wrapB("granja", x, y, `<ellipse cx="0" cy="44" rx="150" ry="40" fill="#000" opacity=".22"/><g transform="translate(-24 0) scale(1.35)"><polygon points="-64,-6 0,26 0,76 -64,44" fill="#c0392b" ${OL}/><polygon points="64,-6 0,26 0,76 64,44" fill="#9b2c22" ${OL}/><polygon points="-72,-8 0,-48 72,-8 0,30" fill="#6b4a2b" ${OL}/><polygon points="0,-48 72,-8 0,30" fill="#523820" ${OL}/><polygon points="-22,34 22,34 22,74 -22,74" fill="#fffaf0" stroke="#1a1712" stroke-width="2"/><path d="M-22 34 L22 74 M22 34 L-22 74" stroke="#c0392b" stroke-width="3"/></g>
+      <g transform="translate(120 20)"><rect x="-16" y="-70" width="32" height="90" fill="#cfd8dc" ${OL}/><ellipse cx="0" cy="-70" rx="16" ry="7" fill="#eceff1" ${OL}/><path d="M-16 -70 Q0 -96 16 -70Z" fill="#78909c" ${OL}/></g>
+      <g class="chk"><circle cx="-110" cy="64" r="6" fill="#fff" ${OL}/><path d="M-104 63 l6 2 -6 2z" fill="#f08c00"/></g><g class="chk" style="animation-delay:-.6s"><circle cx="-84" cy="78" r="6" fill="#fff" ${OL}/><path d="M-90 77 l-6 2 6 2z" fill="#f08c00"/></g>`, "🐔 Granja", 110);
+    const radioSvg = (x, y) => wrapB("radio", x, y, `<g transform="translate(90 -30)"><path d="M-22 90 L-4 -90 L4 -90 L22 90 M-15 50 L15 50 M-11 10 L11 10 M-8 -30 L8 -30 M-15 50 L11 10 M15 50 L-11 10 M-11 10 L8 -30 M11 10 L-8 -30" fill="none" stroke="#e03131" stroke-width="4"/><ellipse cx="0" cy="-86" rx="14" ry="6" fill="#fffaf0" ${OL}/><circle class="beacon" cx="0" cy="-98" r="6" fill="#ff4d4d" ${OL}/>
+      <g fill="none" stroke="#e03131" stroke-width="2.4" class="waves"><path d="M16 -104 q10 8 0 16"/><path d="M24 -110 q16 14 0 28"/><path d="M-16 -104 q-10 8 0 16"/><path d="M-24 -110 q-16 14 0 28"/></g></g>${cottage({ k: 1.1, w1: "#e8eefc", w2: "#c3cfe8", r1: "#5b6fd6", r2: "#4658b8", icon: "📻" })}`, "📻 Radio Bulos", 100);
+    const faroSvg = (x, y) => `<g class="scene-hotspot" transform="translate(${x} ${y})" onclick="showToast('🗼 El faro guía a los barcos de noche… y a ti hacia la verdad.')"><ellipse cx="6" cy="22" rx="70" ry="18" fill="#000" opacity=".28"/><path d="M-36 20 L-26 -70 L26 -70 L36 20Z" fill="#fffaf0" ${OL}/><path d="M-32 -20 L32 -20 L30 -42 L-30 -42Z" fill="#e03131" ${OL}/><path d="M-27 -70 L27 -70 L25 -92 L-25 -92Z" fill="#e03131" ${OL}/><rect x="-30" y="-98" width="60" height="8" fill="#37474f" ${OL}/><rect x="-18" y="-130" width="36" height="32" rx="4" fill="#fff3a8" stroke="#1a1712" stroke-width="2.4"/><path d="M-24 -130 L0 -158 L24 -130Z" fill="#37474f" ${OL}/><rect x="-6" y="-8" width="12" height="28" fill="#6d4222" ${OL}/></g>`;
+    const ghostB = (x, y, n, req) => `<g class="scene-hotspot" transform="translate(${x} ${y})" onclick="showToast('🚧 ${n}: te faltan ${req - state.pts} pts')" opacity=".78"><polygon points="0,-34 110,20 0,74 -110,20" fill="rgba(255,250,240,.22)" stroke="#fffaf0" stroke-width="3" stroke-dasharray="9 7"/><text x="0" y="14" text-anchor="middle" font-size="26">🚧</text><g><rect x="-62" y="26" width="124" height="20" rx="10" fill="#fffaf0" stroke="#1a1712" stroke-width="1.8"/><text x="0" y="40" text-anchor="middle" font-size="10" font-weight="900" fill="#1a1712">${n} · ${req} pts</text></g></g>`;
+    const space = (id, n, req, x, y, draw) => ({ id, n, req, x, y, f: () => state.pts >= req ? draw(x, y) : ghostB(x, y, n, req) });
+    CAMPUS.forEach(c => { c.req = c.req || 0; });
+    CAMPUS.push(
+      space("cocina", "🍳 Comedor-Cocina", 250, 950, 735, (x, y) => wrapB("cocina", x, y, cottage({ k: 1.55, w1: "#fbe3b6", w2: "#e0bf86", r1: "#e8590c", r2: "#c2410c", icon: "🍳", extra: '<rect x="30" y="-56" width="12" height="26" fill="#a45d3a" stroke="#1a1712" stroke-width="2"/><circle class="smoke" cx="36" cy="-60" r="6" fill="#fff"/><circle class="smoke" cx="36" cy="-60" r="6" fill="#fff" style="animation-delay:2s"/>' }), "🍳 Comedor-Cocina", 118)),
+      space("biblioteca", "📚 Biblioteca", 350, 190, 560, (x, y) => wrapB("biblioteca", x, y, cottage({ k: 1.55, w1: "#efe7fa", w2: "#cdbfe6", r1: "#7c3aed", r2: "#5b21b6", icon: "📚", extra: '<rect x="-30" y="36" width="7" height="38" fill="#fffaf0" stroke="#1a1712" stroke-width="2"/><rect x="-14" y="44" width="7" height="38" fill="#fffaf0" stroke="#1a1712" stroke-width="2"/>' }), "📚 Biblioteca", 118)),
+      space("mercado", "🛒 Mercado Real", 450, 1010, 985, mercadoSvg),
+      space("granja", "🐔 Granja", 550, 1520, 340, granjaSvg),
+      space("radio", "📻 Radio Bulos", 700, 910, -60, radioSvg),
+      space("faro", "🗼 Faro", 900, 690, 1085, faroSvg)
+    );
+    WORLD_ROUTES.push([[955, 505], [950, 640], [950, 715]], [[540, 615], [370, 600], [210, 555]], [[782, 780], [870, 890], [1010, 985]], [[1062, 322], [1300, 335], [1500, 345]], [[790, 10], [850, -35], [905, -55]], [[780, 1000], [730, 1050], [690, 1075]]);
+
+    const _rc = renderCampus;
+    renderCampus = function () {
+      const layer = document.getElementById("campusLayer"); if (!layer) return;
+      layer.innerHTML = [...CAMPUS].sort((a, b) => a.y - b.y).map(it => it.f()).join("");
+      document.getElementById("campusList").innerHTML = CAMPUS.filter(c => c.id !== "mesas" && c.id !== "faro").map(c => state.pts >= c.req
+        ? `<button class="camp-chip ok" onclick="openBuildingInterior('${c.id}')">${c.n} · Entrar</button>`
+        : `<button class="camp-chip" style="opacity:.7" onclick="openBuildingInterior('${c.id}')">🔒 ${c.n} · ${c.req}p</button>`).join("") + `<button class="camp-chip" onclick="openBuildingInterior('plaza')">🔥 Plaza Central</button>`;
+      // aviso al desbloquear espacios nuevos
+      const open = CAMPUS.filter(c => state.pts >= c.req).length;
+      if (state.islaSeen === undefined) state.islaSeen = open;
+      else if (open > state.islaSeen) { const nw = CAMPUS.filter(c => state.pts >= c.req && c.req > 0).slice(state.islaSeen - CAMPUS.filter(c => c.req === 0).length); state.islaSeen = open; if (nw.length) showToast("🎉 ¡Nuevo espacio desbloqueado: " + nw[nw.length - 1].n + "!"); saveState(); }
+    };
+
+    // ---------- Modo construir: decoración libre desbloqueable ----------
+    const BUILD_CAT = [
+      { type: "sign", icon: "🪧", name: "Cartel «Sin bulos»", req: 0 }, { type: "flag", icon: "🚩", name: "Bandera", req: 60 }, { type: "fountain", icon: "⛲", name: "Fuente", req: 100 },
+      { type: "lamp", icon: "💡", name: "Farola", req: 140 }, { type: "appleTree", icon: "🍎", name: "Manzano", req: 180 }, { type: "picnic", icon: "🧺", name: "Mesa de pícnic", req: 230 },
+      { type: "swing", icon: "🛝", name: "Columpio", req: 290 }, { type: "hammock", icon: "🏖️", name: "Sombrilla y hamaca", req: 350 }, { type: "statue", icon: "🦩", name: "Estatua del Flamenco", req: 430 }, { type: "hive", icon: "🐝", name: "Colmenas", req: 520 }
+    ];
+    const bArt = {
+      sign: `<ellipse cx="2" cy="12" rx="16" ry="5" fill="#000" opacity=".25"/><rect x="-2" y="-26" width="5" height="38" fill="#6d4222" ${OL}/><rect x="-24" y="-44" width="48" height="22" rx="4" fill="#fffaf0" ${OL}/><text x="0" y="-33" text-anchor="middle" font-size="8" font-weight="900" fill="#e11d48">SIN</text><text x="0" y="-25" text-anchor="middle" font-size="8" font-weight="900" fill="#1a1712">BULOS</text>`,
+      flag: `<ellipse cx="2" cy="12" rx="14" ry="5" fill="#000" opacity=".25"/><rect x="-2" y="-62" width="4" height="74" fill="#6d4222" ${OL}/><path class="wave" d="M2 -60 L34 -52 L2 -40Z" fill="#ff7ab8" ${OL}/>`,
+      fountain: `<ellipse cx="3" cy="14" rx="44" ry="15" fill="#000" opacity=".25"/><ellipse cx="0" cy="6" rx="40" ry="15" fill="#9aa5b1" ${OL}/><ellipse cx="0" cy="3" rx="34" ry="11" fill="#7cc8e8"/><rect x="-5" y="-24" width="10" height="28" fill="#b0bac4" ${OL}/><path class="smoke" d="M0 -26 q-14 10 -16 24 M0 -26 q14 10 16 24" fill="none" stroke="#bfe9ff" stroke-width="3"/><circle cx="0" cy="-27" r="5" fill="#bfe9ff"/>`,
+      lamp: `<ellipse cx="2" cy="12" rx="12" ry="4" fill="#000" opacity=".25"/><circle class="lamp-glow" cx="0" cy="-48" r="86" fill="url(#glowWarmVG)"/><rect x="-2" y="-46" width="5" height="58" fill="#37474f" ${OL}/><path d="M-10 -50 L10 -50 L7 -66 L-7 -66Z" fill="#ffe27a" ${OL}/><path d="M-12 -66 L12 -66 L0 -76Z" fill="#37474f" ${OL}/>`,
+      appleTree: `<ellipse cx="6" cy="14" rx="34" ry="9" fill="#000" opacity=".25"/><rect x="-5" y="-22" width="10" height="36" rx="2" fill="#6b4423" ${OL}/><circle cx="0" cy="-44" r="30" fill="#5fae42" ${OL}/><circle cx="-14" cy="-52" r="12" fill="#fff" opacity=".16"/><g fill="#e63946" stroke="#1a1712" stroke-width="1.4"><circle cx="-12" cy="-38" r="4.4"/><circle cx="10" cy="-50" r="4.4"/><circle cx="14" cy="-32" r="4.4"/><circle cx="-2" cy="-56" r="4.4"/></g>`,
+      picnic: `<ellipse cx="3" cy="20" rx="50" ry="13" fill="#000" opacity=".25"/><polygon points="-40,4 0,22 40,4 0,-14" fill="#fffaf0" ${OL}/><polygon points="-30,4 -10,13 0,8 -20,-1" fill="#e03131"/><polygon points="10,8 30,-1 20,-6 0,3" fill="#e03131"/><polygon points="-40,4 0,22 0,28 -40,10" fill="#9b6a3c" ${OL}/><polygon points="40,4 0,22 0,28 40,10" fill="#7d5530" ${OL}/><circle cx="-4" cy="2" r="6" fill="#c88d55" ${OL}/><path d="M-9 0 q5 -9 10 0" fill="none" stroke="#1a1712" stroke-width="1.6"/>`,
+      swing: `<ellipse cx="3" cy="16" rx="42" ry="10" fill="#000" opacity=".25"/><path d="M-34 14 L-14 -50 M34 14 L14 -50 M-14 -50 L14 -50" fill="none" stroke="#6d4222" stroke-width="6" stroke-linecap="round"/><g class="swing"><path d="M-8 -48 L-8 -6 M8 -48 L8 -6" stroke="#1a1712" stroke-width="2"/><rect x="-12" y="-6" width="24" height="6" rx="2" fill="#e8590c" ${OL}/></g>`,
+      hammock: `<ellipse cx="3" cy="18" rx="48" ry="12" fill="#000" opacity=".22"/><ellipse cx="0" cy="10" rx="46" ry="13" fill="#f3dfae" stroke="#1a1712" stroke-width="1.6"/><rect x="-2" y="-60" width="4" height="70" fill="#6d4222"/><path d="M-40 -34 Q0 -76 40 -34Z" fill="#e03131" ${OL}/><path d="M-20 -48 Q0 -34 20 -48" fill="#fffaf0" stroke="#1a1712" stroke-width="1.4"/><path d="M-30 6 Q0 24 30 6" fill="none" stroke="#1c7ed6" stroke-width="6" stroke-linecap="round"/>`,
+      statue: `<ellipse cx="3" cy="18" rx="30" ry="9" fill="#000" opacity=".28"/><polygon points="-24,-2 0,8 24,-2 0,-12" fill="#cfd8dc" ${OL}/><polygon points="-24,-2 0,8 0,18 -24,8" fill="#9aa5b1" ${OL}/><polygon points="24,-2 0,8 0,18 24,8" fill="#78909c" ${OL}/><path d="M0 -10 L0 -34 M0 -34 C-10 -44 0 -60 10 -52 C16 -48 16 -40 8 -40" fill="none" stroke="#ff6fae" stroke-width="7" stroke-linecap="round"/><ellipse cx="0" cy="-34" rx="13" ry="9" fill="#ff8fc0" ${OL}/><path d="M12 -52 L24 -48 L12 -46Z" fill="#f5c242" ${OL}/>`,
+      hive: `<ellipse cx="3" cy="16" rx="34" ry="9" fill="#000" opacity=".25"/><rect x="-18" y="-4" width="36" height="16" rx="3" fill="#ffd43b" ${OL}/><rect x="-18" y="-20" width="36" height="16" rx="3" fill="#fab005" ${OL}/><rect x="-14" y="-34" width="28" height="14" rx="3" fill="#ffd43b" ${OL}/><path d="M-20 -36 L20 -36 L0 -46Z" fill="#a45d3a" ${OL}/><circle class="chk" cx="-26" cy="-26" r="2.4" fill="#1a1712"/><circle class="chk" cx="28" cy="-14" r="2.4" fill="#1a1712" style="animation-delay:-.5s"/>`
+    };
+    const build = { on: false, sel: null, move: null };
+    function canBuildAt(x, y, ignoreId) {
+      if (!WORLD.ready || !WORLD.kinds) return "El terreno aún se está generando…";
+      const T = WORLD.T, u = (x - WORLD.cx) / (T / 2), v = (y - WORLD.y0) / (T / 4), i = Math.round((v - 1 + u) / 2), j = Math.round((v - 1 - u) / 2);
+      if (i < 0 || j < 0 || i >= WORLD.N || j >= WORLD.N) return "Fuera del mapa";
+      const k = WORLD.kinds[j * WORLD.N + i];
+      if (k === 0 || k === 4 || k === 5) return "No se puede construir en el agua";
+      if (CAMPUS.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 135)) return "Demasiado cerca de un edificio";
+      if (state.freeDecor.some(d => d.id !== ignoreId && Math.hypot(d.x - x, (d.y - y) * 1.5) < 34)) return "Ya hay algo ahí";
+      return "";
+    }
+    function renderFreeDecor() {
+      islaState(); const layer = document.getElementById("freeDecorLayerVG"); if (!layer) return;
+      layer.innerHTML = [...state.freeDecor].sort((a, b) => a.y - b.y).map(d => `<g class="fdec${build.move === d.id ? " fsel" : ""}" data-id="${d.id}" transform="translate(${d.x} ${d.y})">${build.move === d.id ? '<ellipse cx="0" cy="12" rx="40" ry="14" fill="none" stroke="#fffaf0" stroke-width="3" stroke-dasharray="6 5"/>' : ""}${bArt[d.type] || ""}</g>`).join("");
+      document.getElementById("villageCanvasWrap").classList.toggle("building", build.on);
+    }
+    function renderBuildPanel() {
+      islaState(); const el = document.getElementById("buildPanel"); if (!el) return;
+      el.querySelector(".bp-list").innerHTML = BUILD_CAT.map(c => { const lock = state.pts < c.req;
+        return `<button class="camp-chip ${build.sel === c.type ? "ok" : ""}" ${lock ? 'style="opacity:.6"' : ""} onclick="buildPick('${c.type}')">${lock ? "🔒" : c.icon} ${c.name}${lock ? " · " + c.req + "p" : ""}</button>`; }).join("");
+      el.querySelector(".bp-state").textContent = build.on ? (build.move ? "Toca el mapa para mover el objeto, o pulsa 🗑️ Quitar" : build.sel ? "Toca el mapa para colocarlo · toca un objeto para moverlo" : "Elige un objeto de la lista") : "Pulsa «Construir» para empezar";
+      el.querySelector(".bp-del").style.display = build.move ? "" : "none";
+      el.querySelector(".bp-toggle").textContent = build.on ? "✅ Terminar" : "🛠️ Construir";
+      el.querySelector(".bp-count").textContent = `${state.freeDecor.length} objetos`;
+    }
+    function buildPick(type) {
+      const c = BUILD_CAT.find(x => x.type === type); if (state.pts < c.req) { showToast(`🔒 ${c.name}: te faltan ${c.req - state.pts} pts`); return; }
+      build.on = true; build.sel = type; build.move = null; renderBuildPanel(); renderFreeDecor(); showToast("Toca el mapa para colocarlo");
+    }
+    function buildToggle() { build.on = !build.on; build.sel = null; build.move = null; renderBuildPanel(); renderFreeDecor(); }
+    function buildDelete() { if (!build.move) return; state.freeDecor = state.freeDecor.filter(d => d.id !== build.move); build.move = null; saveState(); renderFreeDecor(); renderBuildPanel(); showToast("🗑️ Objeto retirado"); }
+    (function setupBuildTaps() {
+      const wrap = document.getElementById("villageCanvasWrap"); if (!wrap) return; let pd = { x: 0, y: 0 };
+      wrap.addEventListener("pointerdown", e => { pd = { x: e.clientX, y: e.clientY }; }, true);
+      wrap.addEventListener("click", e => {
+        if (!build.on || e.target.id === "miniMap") return;
+        e.stopPropagation(); if (Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 7) return;
+        islaState(); const fd = e.target.closest && e.target.closest(".fdec");
+        if (fd && !build.sel) { build.move = fd.dataset.id; renderFreeDecor(); renderBuildPanel(); return; }
+        const r = wrap.getBoundingClientRect(), w = screenToWorld(e.clientX - r.left, e.clientY - r.top, viewMap());
+        const bad = canBuildAt(w[0], w[1], build.move); if (bad) { showToast("🚫 " + bad); return; }
+        if (build.move) { const d = state.freeDecor.find(x => x.id === build.move); d.x = Math.round(w[0]); d.y = Math.round(w[1]); build.move = null; showToast("📦 Objeto movido"); }
+        else if (build.sel) { state.freeDecor.push({ id: "fd_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: build.sel, x: Math.round(w[0]), y: Math.round(w[1]) }); showToast("✨ Colocado"); }
+        saveState(); renderFreeDecor(); renderBuildPanel();
+      }, true);
+    })();
+    const _clm2 = cycleLightingMood;
+    cycleLightingMood = function () { _clm2(); const s = document.getElementById("villageSvg"); if (s) s.dataset.mood = camState.moodIdx; };
+    const _ra3 = renderAldea;
+    renderAldea = function () { _ra3(); islaState(); renderFreeDecor(); renderBuildPanel(); };
+    (function injectFaroBeam() {
+      const g = document.getElementById("nightGlowVG"); if (!g) return;
+      g.insertAdjacentHTML("beforeend", `<g transform="translate(690 925)"><g class="beam"><polygon points="0,-8 520,-70 520,54" fill="rgba(255,244,180,.34)"/></g><circle r="46" fill="url(#glowWarmVG)"/></g>`);
+    })();
+
+    // ---------- Salas más interactivas: usar objetos, preguntar a los flamencos y misión diaria ----------
+    function rsRoomEl() { const s = document.getElementById("interiorRoomSvg"); const p = s.parentElement; p.style.position = "relative"; return p; }
+    function rsFactCard(html, ms) {
+      const p = rsRoomEl(); let c = document.getElementById("roomFact");
+      if (!c) { c = document.createElement("div"); c.id = "roomFact"; p.appendChild(c); }
+      c.innerHTML = html; c.classList.add("on"); clearTimeout(c._t); if (ms) c._t = setTimeout(() => c.classList.remove("on"), ms);
+    }
+    function pickFicha(prefer) { const pool = fichas.filter(f => !prefer || !prefer.includes(f.codigo)); return pool.length ? pool[Math.random() * pool.length | 0] : null; }
+    function rsTask() { islaState(); const k = RoomSim.room, d = TODAY(); if (!state.roomTask[k] || state.roomTask[k].day !== d) state.roomTask[k] = { day: d, used: [], done: false }; return state.roomTask[k]; }
+    function rsTaskBar() {
+      const svg = document.getElementById("interiorRoomSvg"); if (!svg || !RoomSim.room) return;
+      let bar = document.getElementById("roomTaskBar");
+      if (!bar) { bar = document.createElement("div"); bar.id = "roomTaskBar"; svg.parentElement.insertBefore(bar, svg); }
+      const t = rsTask(), n = Math.min(3, t.used.length);
+      bar.innerHTML = `<b>🎯 Misión de hoy:</b> toca un objeto → ▶ y úsalo con 3 objetos distintos ${[0, 1, 2].map(i => i < n ? "🟢" : "⚪").join("")} <span>${t.done ? "✅ +20 pts conseguidos" : "Premio: +20 pts"}</span> · <i>Toca a un flamenco para que te haga una pregunta</i>`;
+    }
+    function rsUseItem(id) {
+      const it = RoomSim.items[id]; if (!it) return; it.g.classList.remove("sel");
+      let best = null, bd = 1e9; RoomSim.actors.forEach(A => { const d = Math.hypot(A.x - it.x, A.y - it.y); if (d < bd) { bd = d; best = A; } });
+      RoomSim.actors.forEach(o => { if (o !== best && o.target === id) { o.target = null; o.timer = 0; } });
+      best.target = id; best.timer = 8;
+      const svg = document.getElementById("interiorRoomSvg"); rsDust(svg, it.x, it.y - 20);
+      const t = rsTask(), cat = INTERIORS_META[RoomSim.room].catalog.find(c => c.id === id) || {};
+      if (!t.used.includes(id)) { t.used.push(id); saveState(); }
+      const f = pickFicha();
+      if (f) rsFactCard(`🧠 <b>Mito del día</b> (${cat.icon || ""} ${cat.name || "Objeto"}) · ${f.veredicto}: <i>${f.afirmacion}</i><small>${f.resumen}</small>`, 11000);
+      if (!t.done && t.used.length >= 3) { t.done = true; saveState(); setTimeout(() => givePts(20, "¡Misión de la sala completada!"), 400); }
+      rsTaskBar();
+    }
+    function rsAsk(actorId) {
+      islaState(); const A = RoomSim.actors.find(a => a.id === actorId); const f = pickFicha(state.asked.codes);
+      const name = (state.mascotaData[actorId] && state.mascotaData[actorId].name) || actorId;
+      if (!f) { rsFactCard(`🦩 <b>${name}</b>: ¡Hoy ya me lo has preguntado todo! Vuelve mañana.`, 5000); return; }
+      window.__askF = f; window.__askName = name;
+      rsFactCard(`🦩 <b>${name}</b> pregunta: <i>“${f.afirmacion}”</i><span class="askb"><button onclick="rsAnswer(false)">🚫 Bulo / engañoso</button><button onclick="rsAnswer(true)">✅ Cierto / con matices</button></span>`, 0);
+    }
+    function rsAnswer(userPositive) {
+      const f = window.__askF; if (!f) return; window.__askF = null; state.asked.codes.push(f.codigo);
+      const ok = userPositive === ["Cierto", "Con matices", "Te cuento información"].includes(f.veredicto);
+      rsFactCard(`${ok ? "🎉 <b>¡Correcto!</b> +10 pts" : "🤔 <b>No exactamente.</b>"} Veredicto: <b>${f.veredicto}</b><small>${f.resumen}</small>`, 12000);
+      if (ok) setTimeout(() => givePts(10, "Respuesta correcta"), 300); else saveState();
+    }
 
     function switchTab(tab) {
       window.switchTab = switchTab;
