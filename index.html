@@ -4508,6 +4508,7 @@
       islaState(); const layer = document.getElementById("freeDecorLayerVG"); if (!layer) return;
       layer.innerHTML = [...state.freeDecor].sort((a, b) => a.y - b.y).map(d => `<g class="fdec${build.move === d.id ? " fsel" : ""}" data-id="${d.id}" transform="translate(${d.x} ${d.y})">${build.move === d.id ? '<ellipse cx="0" cy="12" rx="40" ry="14" fill="none" stroke="#fffaf0" stroke-width="3" stroke-dasharray="6 5"/>' : ""}${bArt[d.type] || ""}</g>`).join("");
       document.getElementById("villageCanvasWrap").classList.toggle("building", build.on);
+      try { if (I3.ready) { build3DDecor(); document.getElementById("island3dCanvas").style.cursor = build.on ? "crosshair" : "grab"; } } catch (_) { }
     }
     function renderBuildPanel() {
       islaState(); const el = document.getElementById("buildPanel"); if (!el) return;
@@ -4519,18 +4520,16 @@
       el.querySelector(".bp-count").textContent = `${state.freeDecor.length} objetos`;
     }
     function buildPick(type) {
-      if (I3.on) { toggle3D(false); showToast("🛠️ Construir se hace en el mapa 2D"); }
       const c = BUILD_CAT.find(x => x.type === type); if (state.pts < c.req) { showToast(`🔒 ${c.name}: te faltan ${c.req - state.pts} pts`); return; }
       build.on = true; build.sel = type; build.move = null; renderBuildPanel(); renderFreeDecor(); showToast("Toca el mapa para colocarlo");
     }
-    function buildToggle() {
-      if (I3.on) { toggle3D(false); showToast("🛠️ Construir se hace en el mapa 2D"); } build.on = !build.on; build.sel = null; build.move = null; renderBuildPanel(); renderFreeDecor(); }
+    function buildToggle() { build.on = !build.on; build.sel = null; build.move = null; renderBuildPanel(); renderFreeDecor(); }
     function buildDelete() { if (!build.move) return; state.freeDecor = state.freeDecor.filter(d => d.id !== build.move); build.move = null; saveState(); renderFreeDecor(); renderBuildPanel(); showToast("🗑️ Objeto retirado"); }
     (function setupBuildTaps() {
       const wrap = document.getElementById("villageCanvasWrap"); if (!wrap) return; let pd = { x: 0, y: 0 };
       wrap.addEventListener("pointerdown", e => { pd = { x: e.clientX, y: e.clientY }; }, true);
       wrap.addEventListener("click", e => {
-        if (!build.on || e.target.id === "miniMap") return;
+        if (!build.on || I3.on || e.target.id === "miniMap") return;
         e.stopPropagation(); if (Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 7) return;
         islaState(); const fd = e.target.closest && e.target.closest(".fdec");
         if (fd && !build.sel) { build.move = fd.dataset.id; renderFreeDecor(); renderBuildPanel(); return; }
@@ -4602,7 +4601,7 @@
     const sstep = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); };
     const roadDist = (x, y) => { let m = 1e9; for (const r of WORLD_ROUTES) m = Math.min(m, distPoly(x, y, r)); return m; };
 
-    function terrainH(X, Z) {
+    function terrainBase(X, Z) {
       const [x, y] = p2w(X, Z), d = islandD(x, y), e = coastEdge(x, y), t = e - d; let h;
       if (t <= 0) h = Math.max(-6.5, t * 30 - 0.6);
       else {
@@ -4616,6 +4615,13 @@
         const k = Math.max(kp, kl, kr); h = h * (1 - k) + (-1.3) * k;
       }
       const rd = roadDist(x, y); if (rd < 40 && t > 0) { const k = (1 - sstep(14, 40, rd)) * 0.8; h = h * (1 - k) + (0.5 + sstep(0, .07, t) * 0.9) * k; }
+      return h;
+    }
+    const flatR = id => id === "pista" ? 12.5 : id === "huerto" ? 10.5 : id === "granja" || id === "mercado" ? 11 : 9;
+    function terrainH(X, Z) {
+      if (!I3.flat) { I3.flat = CAMPUS.map(c => { const [fx, fz] = w2p(c.x, c.y); return [fx, fz, flatR(c.id), terrainBase(fx, fz)]; }); const [cx, cz] = w2p(780, 443); I3.flat.push([cx, cz, 5, terrainBase(cx, cz)]); }
+      let h = terrainBase(X, Z);
+      for (const f of I3.flat) { const d = Math.hypot(X - f[0], Z - f[1]); if (d < f[2] * 1.75) { const k = 1 - sstep(f[2], f[2] * 1.75, d); h = h * (1 - k) + Math.max(f[3], 0.7) * k; } }
       return h;
     }
     function terrainRGB(X, Z, h) {
@@ -4675,8 +4681,8 @@
       waves.rotation.x = -Math.PI / 2; waves.position.y = 0.03; scene.add(waves); I3.waveTex = wt;
 
       // --- vegetación (instanciada)
-      const rr = rng(20260), buildPts = CAMPUS.map(c => w2p(c.x, c.y)), pine = [], leaf = [], rock = [], palm = [];
-      const nearBuild = (X, Z, rad) => buildPts.some(b => Math.hypot(b[0] - X, b[1] - Z) < rad);
+      const rr = rng(20260), buildPts = CAMPUS.map(c => [...w2p(c.x, c.y), flatR(c.id) + 1.8]), pine = [], leaf = [], rock = [], palm = [];
+      const nearBuild = (X, Z) => buildPts.some(b => Math.hypot(b[0] - X, b[1] - Z) < b[2]);
       const cap = lite ? 230 : 640;
       for (let gz = -100; gz <= 100 && (pine.length + leaf.length) < cap; gz += 2.1) for (let gx = -100; gx <= 100; gx += 2.1) {
         const X = gx + (rr() - .5) * 1.8, Z = gz + (rr() - .5) * 1.8, h = terrainH(X, Z); if (h < 0.55) continue;
@@ -4722,8 +4728,8 @@
     const BUILD3D = {
       aula: () => { const g = house({ w: 14, d: 8, h: 5, wall: 0xf0dcb0, roof: 0xc9433f, rh: 3.6 }); g.add(bx(4, 0.9, 0.2, M3(0xfffaf0), 0, 6.2, 4.7)); return g; },
       lab: () => { const g = house({ w: 11, d: 8, h: 4.6, wall: 0xeef3f7, roof: 0x4f9ad6, rh: 1.2 }); const fl = cyl(0.35, 0.35, 1.3, M3(0xd6eefb, { transparent: true, opacity: 0.8 }), 0, 6, 0, 10); const bl = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), M3(0xd6eefb, { transparent: true, opacity: 0.85 })); bl.position.set(0, 7.2, 0); const lq = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 10), M3(0x52c46b, { emissive: 0x2a8a44, emissiveIntensity: 0.4 })); lq.position.set(0, 7.0, 0); g.add(fl, bl, lq); return g; },
-      huerto: () => { const g = new THREE.Group(); for (let r = 0; r < 3; r++) { g.add(bx(8, 0.5, 1.8, M3(0x6b4121), 0, 0, (r - 1) * 2.8)); for (let k = 0; k < 7; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), M3((k + r) % 3 ? 0x4fae4b : 0xe63946)); p.position.set(-3.3 + k * 1.1, 0.8, (r - 1) * 2.8); p.castShadow = true; g.add(p); } } return g; },
-      pista: () => { const g = new THREE.Group(), mk = (r1, r2, c, y) => { const m = new THREE.Mesh(new THREE.RingGeometry(r1, r2, 56), M3(c, { side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.scale.set(1.5, 1, 1); m.position.y = y; m.receiveShadow = true; return m; }; const grass = new THREE.Mesh(new THREE.CircleGeometry(3.2, 48), M3(0x6fae4c)); grass.rotation.x = -Math.PI / 2; grass.scale.set(1.5, 1, 1); grass.position.y = 0.12; g.add(mk(3.2, 6.2, 0xc8553a, 0.1), grass, mk(4.5, 4.6, 0xffffff, 0.14), mk(5.4, 5.5, 0xffffff, 0.14)); return g; },
+      huerto: () => { const g = new THREE.Group(); for (let r = 0; r < 3; r++) { g.add(bx(9, 0.6, 2.1, M3(0x6b4121), 0, 0.1, (r - 1) * 3.2)); for (let k = 0; k < 7; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), M3((k + r) % 3 ? 0x4fae4b : 0xe63946)); p.position.set(-3.6 + k * 1.2, 0.95, (r - 1) * 3.2); p.castShadow = true; g.add(p); } } return g; },
+      pista: () => { const g = new THREE.Group(), mk = (r1, r2, c, y) => { const m = new THREE.Mesh(new THREE.RingGeometry(r1, r2, 56), M3(c, { side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.scale.set(1.5, 1, 1); m.position.y = y; m.receiveShadow = true; return m; }; const grass = new THREE.Mesh(new THREE.CircleGeometry(3.2, 48), M3(0x6fae4c)); grass.rotation.x = -Math.PI / 2; grass.scale.set(1.5, 1, 1); grass.position.y = 0.3; g.add(mk(3.2, 6.2, 0xc8553a, 0.22), grass, mk(4.5, 4.6, 0xffffff, 0.34), mk(5.4, 5.5, 0xffffff, 0.34)); return g; },
       correo: () => { const g = house({ w: 8, d: 6, h: 3.6, wall: 0xfbe3c6, roof: 0xe03131, rh: 2.4 }); g.add(cyl(0.12, 0.12, 2, M3(0x555555), 5.5, 0, 3.6, 8), bx(1, 0.8, 0.7, M3(0xffd43b), 5.5, 2, 3.6)); return g; },
       cocina: () => { const g = house({ w: 11, d: 8, h: 4.2, wall: 0xfbe3b6, roof: 0xe8590c, rh: 3 }); g.add(bx(1, 3, 1, M3(0xa45d3a), 3.2, 5.2, -1.5)); return g; },
       biblioteca: () => { const g = house({ w: 11, d: 8, h: 4.8, wall: 0xefe7fa, roof: 0x7c3aed, rh: 3 }); for (let k = -2; k <= 2; k += 1) g.add(cyl(0.3, 0.3, 4, M3(0xffffff), k * 1.9, 0, 4.7, 12)); g.add(bx(11, 0.35, 1.6, M3(0xdddddd), 0, 0, 4.9)); return g; },
@@ -4740,7 +4746,7 @@
       CAMPUS.forEach(c => {
         if (c.id === "mesas") return; const [X, Z] = w2p(c.x, c.y), Y = terrainH(X, Z); const grp = new THREE.Group(); grp.position.set(X, Y, Z); grp.userData.bid = c.id;
         const open = state.pts >= c.req;
-        if (open && BUILD3D[c.id]) { grp.add(BUILD3D[c.id]()); const nm = (c.n || c.id).replace(/^[^\p{L}]+/u, ""); const sp = labelSprite(nm); sp.position.set(0, c.id === "faro" ? 20 : c.id === "radio" ? 19 : 9.5, 0); grp.add(sp); }
+        if (open && BUILD3D[c.id]) { grp.add(BUILD3D[c.id]()); const nm = (c.n || c.id).replace(/^[^\p{L}]+/u, ""); const sp = labelSprite(nm); sp.position.set(0, ({ faro: 20, radio: 19, granja: 12.5, pista: 3.6, huerto: 3.4, mercado: 6.5 })[c.id] || 9.5, 0); grp.add(sp); }
         else if (!open) { const site = bx(8, 3, 8, M3(0xffffff, { transparent: true, opacity: 0.18 }), 0, 0, 0); site.castShadow = false; grp.add(site); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(8, 3, 8)), new THREE.LineBasicMaterial({ color: 0xfffaf0 })); ed.position.y = 1.5; grp.add(ed); const sp = labelSprite("🚧 " + (c.n || c.id).replace(/^[^\p{L}]+/u, "") + " · " + c.req + " pts", "#ffe9a8"); sp.position.set(0, 6, 0); grp.add(sp); }
         G.add(grp); I3.clickables.push(grp);
       });
@@ -4754,7 +4760,8 @@
     function build3DDecor() {
       const G = I3.dGroup; while (G.children.length) G.children.pop();
       (state.freeDecor || []).forEach(d => {
-        const [X, Z] = w2p(d.x, d.y), Y = terrainH(X, Z); if (Y < 0.2) return; const g = new THREE.Group(); g.position.set(X, Y, Z);
+        const [X, Z] = w2p(d.x, d.y), Y = terrainH(X, Z); if (Y < 0.2) return; const g = new THREE.Group(); g.position.set(X, Y, Z); g.userData.did = d.id;
+        if (build.on && build.move === d.id) { const rg = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.3, 28), new THREE.MeshBasicMaterial({ color: 0xfffaf0, side: THREE.DoubleSide, depthTest: false })); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.2; rg.renderOrder = 9; g.add(rg); }
         const t = d.type;
         if (t === "lamp") { g.add(cyl(0.1, 0.12, 4, M3(0x37474f), 0, 0, 0, 6)); const b = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe27a })); b.position.y = 4.2; g.add(b); }
         else if (t === "appleTree") { g.add(cyl(0.2, 0.3, 2, M3(0x6b4423), 0, 0, 0, 6)); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), M3(0x5fae42, { flatShading: true })); c.position.y = 3.2; c.castShadow = true; g.add(c); }
@@ -4764,6 +4771,8 @@
         else if (t === "picnic") { g.add(bx(2.6, 0.2, 1.6, M3(0xe03131), 0, 0.9, 0), bx(0.2, 0.9, 0.2, M3(0x8b6b3a), 0, 0, 0)); }
         else if (t === "statue") { g.add(bx(1.6, 1.2, 1.6, M3(0xcfd8dc), 0, 0, 0), cyl(0.12, 0.12, 2.4, M3(0xff6fae), 0, 1.2, 0, 6)); const b = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), M3(0xff8fc0)); b.scale.set(1.3, 0.8, 0.8); b.position.y = 2.4; g.add(b); }
         else if (t === "hive") { g.add(bx(1.2, 0.7, 1.2, M3(0xffd43b), 0, 0, 0), bx(1.2, 0.7, 1.2, M3(0xfab005), 0, 0.7, 0), bx(1.4, 0.2, 1.4, M3(0xa45d3a), 0, 1.4, 0)); }
+        else if (t === "swing") { [[-1.4, 0], [1.4, 0]].forEach(q => { const l1 = cyl(0.08, 0.08, 3.6, M3(0x6d4222), q[0], 0, -0.7, 6), l2 = cyl(0.08, 0.08, 3.6, M3(0x6d4222), q[0], 0, 0.7, 6); l1.rotation.x = 0.2; l2.rotation.x = -0.2; g.add(l1, l2); }); g.add(cyl(0.07, 0.07, 3, M3(0x6d4222), 0, 3.3, 0, 6)); g.children[g.children.length - 1].rotation.z = Math.PI / 2; g.add(bx(1, 0.12, 0.5, M3(0xe8590c), 0, 1.1, 0)); }
+        else if (t === "hammock") { g.add(cyl(0.06, 0.06, 3.6, M3(0x6d4222), 0, 0, 0, 6)); const um = new THREE.Mesh(new THREE.ConeGeometry(2.1, 0.9, 12), M3(0xe03131)); um.position.y = 3.7; um.castShadow = true; g.add(um); g.add(bx(2.4, 0.12, 0.9, M3(0x1c7ed6), 1.3, 0.55, 0.8)); }
         else { g.add(bx(1.4, 1.6, 1.4, M3(0xf5c242), 0, 0, 0)); }
         G.add(g);
       });
@@ -4818,11 +4827,30 @@
       cv.addEventListener("wheel", e => { e.preventDefault(); I3.dist = rsClamp(I3.dist * (e.deltaY > 0 ? 1.1 : 0.91), 22, 190); }, { passive: false });
     }
     function pick3D(e) {
+      if (build.on) { build3DTap(e); return; }
       const r = I3.box.getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, I3.cam); const hit = rc.intersectObjects(I3.clickables, true)[0]; if (!hit) return;
+      I3.scene.updateMatrixWorld(true); const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, I3.cam); const hit = rc.intersectObjects(I3.clickables, true)[0]; if (!hit) return;
       let o = hit.object; while (o && o.userData.bid === undefined && o.userData.aid === undefined) o = o.parent; if (!o) return;
       if (o.userData.bid !== undefined) { const c = CAMPUS.find(x => x.id === o.userData.bid); if (o.userData.bid === "faro") showToast("🗼 El faro guía a los barcos de noche… y a ti hacia la verdad."); else openBuildingInterior(o.userData.bid); }
       else { const a = LIVING_ACTORS[o.userData.aid], nm = (state.mascotaData[a.id] && state.mascotaData[a.id].name) || a.id; showToast(`🦩 ${nm}: ${a.act || a.activity || "paseando por la isla"}`); }
+    }
+    function canBuildAt3D(x, y, h, ignoreId) {
+      if (h < 0.55) return "No se puede construir en el agua ni en la orilla";
+      if (h > 8) return "Demasiado alto para construir";
+      if (CAMPUS.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 135)) return "Demasiado cerca de un edificio";
+      if (state.freeDecor.some(d => d.id !== ignoreId && Math.hypot(d.x - x, (d.y - y) * 1.5) < 34)) return "Ya hay algo ahí";
+      return "";
+    }
+    function build3DTap(e) {
+      const r = I3.box.getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      I3.scene.updateMatrixWorld(true); const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, I3.cam); islaState();
+      if (!build.sel) { const dh = rc.intersectObjects(I3.dGroup.children, true)[0]; if (dh) { let o = dh.object; while (o && !o.userData.did) o = o.parent; if (o) { build.move = o.userData.did; renderFreeDecor(); renderBuildPanel(); return; } } }
+      const th = rc.intersectObject(I3.terr)[0]; if (!th) return;
+      const [x, y] = p2w(th.point.x, th.point.z), bad = canBuildAt3D(x, y, th.point.y, build.move); if (bad) { showToast("🚫 " + bad); return; }
+      if (build.move) { const d = state.freeDecor.find(q => q.id === build.move); if (!d) return; d.x = Math.round(x); d.y = Math.round(y); build.move = null; showToast("📦 Objeto movido"); }
+      else if (build.sel) { state.freeDecor.push({ id: "fd_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: build.sel, x: Math.round(x), y: Math.round(y) }); showToast("✨ Colocado"); }
+      else { showToast("Elige un objeto de la lista"); return; }
+      saveState(); renderFreeDecor(); renderBuildPanel();
     }
     function loop3D(ts) {
       if (!I3.on) { I3.raf = 0; return; } I3.raf = requestAnimationFrame(loop3D);
