@@ -1,11 +1,11 @@
-SIN BULOS EN EL PLATO - PAQUETE DE DESPLIEGUE PARA GITHUB
+SIN BULOS EN EL PLATO · v31 (salas 3D + isla 3D con más vida)
 
-Archivos incluidos en este ZIP:
-1. index.html -> Interfaz estilo Apple Design + motor 3D con Three.js (Gran Sala 3D con objetos modelados y Aldea Costera viva con mar con oleaje, aves con aleteo y árboles).
-2. fichas.json -> Base de datos de bulos y fichas científicas vinculadas a las estaciones 3D.
-3. LEEME.txt -> Instrucciones de despliegue.
+Sube a GitHub los TRES archivos, en la misma carpeta:
+  - index.html
+  - fichas.json
+  - three.min.js   (motor 3D, licencia MIT; solo se descarga cuando alguien abre la Isla 3D o una sala en 3D)
 
-Cómo subirlo a GitHub Pages:
-- Descomprime este archivo ZIP en la carpeta de tu repositorio.
-- Asegúrate de que three.min.js esté en la misma carpeta raíz que index.html y fichas.json.
-- Sube los cambios a GitHub y activa GitHub Pages desde Settings > Pages.
+Si falta three.min.js, la web sigue funcionando con el mapa y las salas en 2D y avisa en pantalla.
+
+Móviles y equipos lentos: arrancan en modo ahorro (mapa y salas en 2D).
+Botones: "🏝️ Isla 3D" (en la pestaña Aldea) y "🧊 Sala 3D / 2D" (dentro de cada sala).
