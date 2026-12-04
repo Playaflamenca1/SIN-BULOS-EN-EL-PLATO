@@ -4299,7 +4299,7 @@
         return `<g class="room-item${fresh.includes(it.id) ? " drop" : ""}" id="it_${it.id}" data-id="${it.id}" transform="translate(${it.x} ${it.y})">
           <ellipse cx="4" cy="34" rx="${(46 * it.base / 1.4).toFixed(0)}" ry="${(10 * it.base / 1.4).toFixed(0)}" fill="#000" opacity=".3" filter="url(#rsBlur)"/>
           <ellipse class="glow" cx="0" cy="30" rx="${(54 * it.base / 1.4).toFixed(0)}" ry="${(14 * it.base / 1.4).toFixed(0)}" fill="${themeObj.accent || "#38bdf8"}"/>
-          <g class="dropwrap"><g class="art" transform="scale(${it.scale})"${LITE() ? "" : ' filter="url(#rsBevel)"'}>${renderCustomPropArtwork(it.id, it.cat, "#19181d")}</g></g>
+          <g class="dropwrap"><g class="art" transform="scale(${it.scale})"${(LITE() || OBJ2D.ok) ? "" : ' filter="url(#rsBevel)"'}>${renderCustomPropArtwork(it.id, it.cat, "#19181d")}</g></g>
           <g class="sparks"><circle class="sp" cx="-16" cy="-6" r="3"/><circle class="sp" cx="4" cy="-14" r="2.4"/><circle class="sp" cx="20" cy="-4" r="3.2"/></g>
           <g class="lbl" pointer-events="none"><rect x="${-w / 2}" y="40" width="${w}" height="18" rx="9" fill="#19181d" opacity=".94"/><text x="0" y="52.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fffaf0">${label}</text></g>
           <g class="rm" onclick="rsUseItem('${it.id}')"><circle cx="-46" cy="-44" r="12" fill="#16a34a" stroke="#fff" stroke-width="2.4"/><text x="-46" y="-39.6" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">▶</text></g>
@@ -5003,7 +5003,7 @@
         cocinaFuego: () => [b(2.6, 1.7, 1.5, "#d9dde3", 0, 0, 0, { m: 0.4, r: 0.35 }), b(2.4, 0.08, 1.3, "#2b2f36", 0, 1.7, 0, { m: 0.7 }), ...[[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.35], [0.6, 0.35]].flatMap(p => [to(0.26, 0.04, "#444", p[0], 1.8, p[1], { rot: [Math.PI / 2, 0, 0], m: 0.8 }), cn(0.14, 0.2, "#4fc3f7", p[0], 1.76, p[1], { e: "#4fc3f7", ei: 1.4, t: 0.8 })]), b(1.9, 0.9, 0.06, "#1f2329", 0, 0.25, 0.77, { t: 0.6 }), ...[-0.8, -0.3, 0.3, 0.8].map(x => cy(0.08, 0.08, 0.1, "#c0c6cc", x, 1.4, 0.78, { rot: [Math.PI / 2, 0, 0], m: 1 })), pr(2.8, 1.0, 1.7, "#b8bec6", 0, 3.4, -0.1, { m: 0.8 }), cy(0.3, 0.3, 2.0, "#b8bec6", 0, 4.3, -0.4, { m: 0.8 })],
         sarten: () => [b(3.0, 0.1, 0.12, ST, 0, 3.0, -0.3, { m: 1 }), ...[-0.9, 0, 0.9].flatMap((x, i) => [cy(0.05, 0.05, 0.7, ST, x, 2.3, -0.3, { m: 1 }), cy(0.45 - i * 0.04, 0.4 - i * 0.04, 0.14, "#2b2b30", x, 1.5 - i * 0.06, -0.15, { rot: [Math.PI / 2, 0, 0], m: 0.8, r: 0.35 }), cy(0.05, 0.05, 0.8, "#3a3a3a", x, 1.55 - i * 0.06, 0.4, { rot: [Math.PI / 2, 0, 0] })]), b(3.0, 3.2, 0.1, "#e8d9bc", 0, 0, -0.5, { r: 1 })],
         olla: () => [b(2.2, 1.2, 1.5, "#d9dde3", 0, 0, 0, { m: 0.4 }), cy(0.8, 0.75, 1.1, ST, 0, 1.2, 0, { m: 0.9, r: 0.25 }), cy(0.82, 0.82, 0.1, ST, 0, 2.3, 0, { m: 0.9, r: 0.25 }), sp(0.12, ST, 0, 2.45, 0, { m: 1 }), b(0.35, 0.1, 0.15, BK, -1.0, 1.9, 0), b(0.35, 0.1, 0.15, BK, 1.0, 1.9, 0), ...[0, 1, 2].map(i => sp(0.28 + i * 0.07, "#ffffff", 0.1 * i, 2.8 + i * 0.5, 0, { t: 0.18 - i * 0.04 }))],
-        horno: () => [sp(1.6, "#b4533a", 0, 0.1, 0, { sc: [1, 0.85, 0.9], r: 0.95 }), b(3.4, 0.9, 2.5, "#8a3d2a", 0, 0, 0, { r: 0.95 }), pr(0.1, 0.1, 0.1, "#000", 0, -9, 0), cy(0.65, 0.65, 0.12, "#150a05", 0, 0.3, 1.05, { rot: [Math.PI / 2, 0, 0] }), cn(0.35, 0.6, "#ff8a1f", 0, 0.35, 0.95, { e: "#ff6a00", ei: 2.2 }), b(2.2, 0.08, 0.5, "#c8964f", 0, 0.9, 1.3), ...[-0.6, 0, 0.6].map(x => sp(0.3, "#d9a05b", x, 1.05, 1.3, { sc: [1.5, 0.7, 0.8], r: 0.9 })), cy(0.3, 0.3, 1.6, "#6b3220", 0, 2.1, -0.4, { r: 0.95 })],
+        horno: () => [sp(1.6, "#b4533a", 0, 0.1, 0, { sc: [1, 0.85, 0.9], r: 0.95 }), b(3.4, 0.9, 2.5, "#8a3d2a", 0, 0, 0, { r: 0.95 }), cy(0.65, 0.65, 0.12, "#150a05", 0, 0.3, 1.05, { rot: [Math.PI / 2, 0, 0] }), cn(0.35, 0.6, "#ff8a1f", 0, 0.35, 0.95, { e: "#ff6a00", ei: 2.2 }), b(2.2, 0.08, 0.5, "#c8964f", 0, 0.9, 1.3), ...[-0.6, 0, 0.6].map(x => sp(0.3, "#d9a05b", x, 1.05, 1.3, { sc: [1.5, 0.7, 0.8], r: 0.9 })), cy(0.3, 0.3, 1.6, "#6b3220", 0, 2.1, -0.4, { r: 0.95 })],
         aceite: () => [b(2.2, 0.5, 1.2, "#b98a56", 0, 0, 0), ...[-0.7, -0.15, 0.4].flatMap(x => bottle(x, 0.1, "#3a7d2a", 0.9).map(m => { m.position.y += 0.5; return m; })), cy(0.5, 0.45, 1.0, "#d9b04a", 0.9, 0.5, -0.05, { t: 0.7, r: 0.2 }), cy(0.4, 0.4, 0.9, "#9bc34a", 0.9, 0.55, -0.05, { e: "#6f9b1c", ei: 0.3 }), cy(0.22, 0.22, 0.15, "#8a5a33", 0.9, 1.5, -0.05), sp(0.14, "#556b2f", -0.4, 0.8, -0.5), sp(0.14, "#2f3b1e", -0.2, 0.8, -0.55)],
         tabla: () => [...table(2.8, 1.4, 1.0, WD), b(1.5, 0.1, 0.95, "#d9b27a", -0.3, 1.14, 0, { r: 0.8 }), b(0.8, 0.04, 0.12, ST, 0.4, 1.24, 0.35, { m: 1, rot: [0, 0.4, 0] }), b(0.3, 0.05, 0.12, "#3a2412", 0.85, 1.24, 0.5, { rot: [0, 0.4, 0] }), sp(0.2, RD, -0.8, 1.38, 0), sp(0.17, "#ffd43b", -0.4, 1.35, 0.2), cn(0.12, 0.5, OR, 0.1, 1.24, -0.2, { rot: [0, 0, Math.PI / 2] })],
         despensa: () => [b(2.2, 3.6, 0.1, "#e8d9bc", 0, 0, -0.6, { r: 0.8 }), b(0.1, 3.6, 1.3, "#e8d9bc", -1.05, 0, 0, { r: 0.8 }), b(0.1, 3.6, 1.3, "#e8d9bc", 1.05, 0, 0, { r: 0.8 }), b(2.2, 0.1, 1.3, "#e8d9bc", 0, 3.5, 0, { r: 0.8 }), ...[0.3, 1.3, 2.3].flatMap((y, r) => [b(2.0, 0.08, 1.1, WD, 0, y, 0.05), ...[-0.65, -0.2, 0.25, 0.7].map((x, i) => cy(0.17, 0.17, 0.5, ["#c0392b", "#f39c12", "#27ae60", "#8e44ad"][(i + r) % 4], x, y + 0.08, 0.35, { t: 0.85, r: 0.25 }))]), b(2.1, 3.5, 0.05, GL, 0, 0.05, 0.66, { t: 0.15 })],
@@ -5169,7 +5169,7 @@
       const _ris = renderInteriorSvgOnly; renderInteriorSvgOnly = function () { _ris(); refresh(); };
       window.toggleRoom3D = function () { try { localStorage.setItem("sbp_room3d", R3.on ? "0" : "1"); } catch (_) { } refresh(); };
       window.R3_catalogCheck = function () { const miss = []; Object.keys(INTERIORS_META).forEach(r => INTERIORS_META[r].catalog.forEach(c => { if (!O[c.id]) miss.push(r + ":" + c.id); })); return miss; };
-      window.R3_O = O;
+      window.R3_O = O; window.R3_build = buildItem;
     })();
 
     // ===================== ISLA 3D · EXTRAS (cielo, nubes, espuma, muelle y barcos, gaviotas, flores, farolas, molino, ovejas, humo...) =====================
@@ -5246,6 +5246,14 @@
         clouds.forEach(c => { c.material.opacity = m[5]; c.material.color.setHex(m[6]); }); I3.lampMat.emissiveIntensity = m[7]; stars.material.opacity = idx === 2 ? 1 : 0; ff.visible = idx > 0; gulls.forEach(g => { g.visible = idx < 2; }); ff.material.opacity = idx === 2 ? 0.9 : 0.5;
       };
     }
+    // ===== Objetos de las salas 2D: imágenes renderizadas de los modelos 3D (carpeta objetos/) =====
+    const OBJ2D = { ok: false, PPU: 24, W: 300, H: 340, M: 26 };
+    (function obj2dProbe() { try { const im = new Image(); im.onload = () => { OBJ2D.ok = true; const bg = document.getElementById("interiorModalBg"); if (bg && bg.classList.contains("open")) { try { renderInteriorSvgOnly(); } catch (_) { } } }; im.onerror = () => { OBJ2D.ok = false; }; im.src = "objetos/microscopio.webp"; } catch (_) { } })();
+    const _rcpa2 = renderCustomPropArtwork;
+    renderCustomPropArtwork = function (id, cat, ink) {
+      if (OBJ2D.ok) { const k = OBJ2D.PPU / 46, w = OBJ2D.W * k, h = OBJ2D.H * k, base = (OBJ2D.H - OBJ2D.M) * k; return `<image href="objetos/${id}.webp" x="${(-w / 2).toFixed(1)}" y="${(22 - base).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="none" style="pointer-events:all"/>`; }
+      return _rcpa2(id, cat, ink);
+    };
     let _tried3D = false;
     function switchTab(tab) {
       if (tab === "aldea" && !_tried3D && !LITE()) { _tried3D = true; let pref = null; try { pref = localStorage.getItem("sbp_view3d"); } catch (_) { } if (pref !== "0") setTimeout(() => toggle3D(true), 120); }
