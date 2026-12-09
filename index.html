@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <script>try{var _p=localStorage.getItem('sbp_perf');var _l=_p?_p==='lite':(matchMedia('(pointer: coarse)').matches||innerWidth<820||(navigator.hardwareConcurrency||8)<=2||(navigator.deviceMemory||8)<=2||matchMedia('(prefers-reduced-motion: reduce)').matches);if(_l)document.documentElement.classList.add('lite')}catch(e){}</script>
+  <script>try{var _p=localStorage.getItem('sbp_perf');var _l=_p?_p==='lite':(matchMedia('(pointer: coarse)').matches||innerWidth<820||(navigator.hardwareConcurrency||8)<=2||(navigator.deviceMemory||8)<=2||matchMedia('(prefers-reduced-motion: reduce)').matches);if(_l)document.documentElement.classList.add('lite');else if(!_p&&((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4))document.documentElement.classList.add('mid')}catch(e){}</script>
   <title>¿Quieres quitar los bulos de tu plato? · Quiz, Fichas y Mega Aldea 3D</title>
   <meta name="description" content="Mega versión 3D interactiva del Flamenco Cazabulos y Campus Aldea Viva con interiores explorables (Laboratorio, Aula Magna, Oficina de Correo, Huerto, Pista)" />
   <style>
@@ -1422,7 +1422,7 @@
             <button class="nav-pill pill-cream" onclick="zoomMap(0.83)" title="Alejar">🔎 −</button>
             <button class="nav-pill pill-blue" onclick="resetCameraMap()" title="Centrar en el campus">🗺️ Campus</button>
             <button class="nav-pill pill-blue" onclick="showWholeWorld()" title="Ver todo el mundo">🌍 Mundo completo</button>
-            <button class="nav-pill pill-gold" id="btn3d" onclick="toggle3D()" title="Cambiar entre mapa 2D e isla 3D">🏝️ Isla 3D</button>
+            <button class="nav-pill pill-gold" id="btn3d" style="display:none" onclick="toggle3D(true)" title="Cambiar entre mapa 2D e instituto 3D">🏫 Instituto 3D</button>
             <button class="nav-pill pill-mint" id="btnFollowActor" onclick="toggleFollowActor()" title="Seguir personaje activo">🎯 Seguir activo: OFF</button>
             <button class="nav-pill pill-gold" id="btnLightingMood" onclick="cycleLightingMood()" title="Cambiar iluminación ambiental">☀️ Luz: Día</button>
           </div>
@@ -1437,7 +1437,7 @@
         </div>
 
         <div class="village-canvas-wrap" id="villageCanvasWrap">
-          <canvas id="terrainCanvas"></canvas><div id="island3dBox"><canvas id="island3dCanvas"></canvas><div class="i3-hint">🖐️ Arrastra para girar · pellizca o rueda para acercar · toca un edificio o un flamenco</div></div><div id="worldLoading">🏝️ Generando la isla…<br><small>(solo la primera vez)</small></div>
+          <canvas id="terrainCanvas"></canvas><div id="island3dBox"><canvas id="island3dCanvas"></canvas><div class="i3-hint">🖐️ Arrastra para girar · pellizca o rueda para acercar · toca un edificio o un flamenco</div></div><div id="worldLoading">🏫 Generando el IES Playa Flamenca…<br><small>(solo la primera vez)</small></div>
           <svg class="village-svg" viewBox="0 0 1560 960" id="villageSvg" aria-label="Gran mapa interactivo de simulación con edificios explorables y personajes vivos">
             <defs>
               <linearGradient id="skyGradVG" x1="0" y1="0" x2="0" y2="1">
@@ -1706,6 +1706,15 @@
   </div>
 
   <!-- MODAL FICHA NUTRICIÓN -->
+  <div class="modal-bg" id="iesInfoBg" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="modal-win" style="max-width:560px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.5rem;">
+        <h3 id="iesInfoTitle" style="margin:0;font-size:1.25rem;">🦩 IES Playa Flamenca</h3>
+        <button class="pencil-btn" style="width:34px;height:34px;" onclick="document.getElementById('iesInfoBg').classList.remove('open')">✕</button>
+      </div>
+      <div id="iesInfoBody" style="line-height:1.55;font-size:0.95rem;"></div>
+    </div>
+  </div>
   <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
     <div class="modal-win" style="max-width:600px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;gap:0.5rem;">
@@ -3949,8 +3958,9 @@
     function distSeg(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / l; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (ax + dx * t), py - (ay + dy * t)); }
     function distPoly(px, py, pts) { let m = 1e9; for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, distSeg(px, py, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])); return m; }
     const islandD = (x, y) => Math.hypot((x - WORLD.cx) / WORLD.hw, (y - WORLD.cy) / WORLD.hh);
-    const coastEdge = (x, y) => 0.72 + (fbm(x * 0.0016, y * 0.0032, 3) - 0.5) * 0.3;
+    const coastEdge = (x, y) => 9; // campus IES Playa Flamenca: todo es tierra, sin mar
     function inlandWater(x, y) {
+      return 0; // sin estanque, lago ni río en el instituto
       const j = (fbm(x * 0.01, y * 0.02, 9) - 0.5) * 0.45;
       const pond = Math.hypot((x - 295) / 98, (y - 430) / 43);
       if (pond < 1 + j) return 1;
@@ -3976,7 +3986,7 @@
       const inEx = (x, y) => { for (const e of EX) if (Math.hypot(e[0] - x, e[1] - y) < e[2]) return true; return false; };
       const height = (x, y) => fbm(x * 0.0025, y * 0.005, 11);
       const SEA_D = [22, 92, 138], SEA_M = [38, 140, 176], SEA_S = [98, 202, 206], SAND = [230, 210, 152], WET = [196, 176, 122];
-      const GA = [136, 192, 88], GB = [84, 146, 64], GDRY = [180, 186, 98], GFOR = [56, 110, 55], GMEAD = [152, 206, 98];
+      const GA = [222, 200, 150], GB = [200, 176, 124], GDRY = [176, 160, 110], GFOR = [150, 150, 96], GMEAD = [226, 224, 214];
 
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         if ((j * N + i) % 2500 === 0) await yieldUI();
@@ -4017,15 +4027,15 @@
       WORLD.kinds = kinds; WORLD.N = N;
       const world = document.createElement("canvas"); world.width = W; world.height = H;
       const c = world.getContext("2d");
-      c.fillStyle = "rgb(22,92,138)"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "rgb(214,192,142)"; c.fillRect(0, 0, W, H);
       try { c.filter = "blur(1.1px)"; } catch (_) {}
       c.drawImage(tiles, 0, 0); c.filter = "none";
       c.setTransform(R, 0, 0, R, -WORLD.x0 * R, -WORLD.y0 * R);
 
-      c.fillStyle = "rgba(60,48,28,.35)"; c.beginPath(); c.ellipse(295, 438, 112, 50, 0, 0, 6.29); c.fill();
-      c.fillStyle = "#b8a56f"; c.beginPath(); c.ellipse(295, 432, 108, 47, 0, 0, 6.29); c.fill();
+      
+      
       const pw = c.createLinearGradient(220, 395, 370, 470); pw.addColorStop(0, "#8fd6e6"); pw.addColorStop(1, "#3d86b4");
-      c.fillStyle = pw; c.beginPath(); c.ellipse(295, 430, 98, 42, 0, 0, 6.29); c.fill();
+      
 
       const pl = c.createRadialGradient(780, 446, 10, 780, 446, 145); pl.addColorStop(0, "#d9c9a4"); pl.addColorStop(1, "rgba(200,180,140,0)");
       c.fillStyle = pl; c.beginPath(); c.ellipse(780, 446, 165, 84, 0, 0, 6.29); c.fill();
@@ -4036,7 +4046,7 @@
       });
 
       c.fillStyle = "#8a5a32"; c.strokeStyle = "#3a2412"; c.lineWidth = 2;
-      for (let k = 0; k < 11; k++) { const yy = 1135 + k * 9; c.fillStyle = k % 2 ? "#9a6a3c" : "#8a5a32"; c.fillRect(756, yy, 48, 9); c.strokeRect(756, yy, 48, 9); }
+      for (let k = 0; k < 0; k++) { const yy = 1135 + k * 9; c.fillStyle = k % 2 ? "#9a6a3c" : "#8a5a32"; c.fillRect(756, yy, 48, 9); c.strokeRect(756, yy, 48, 9); }
 
       // Árboles y rocas vectoriales nítidos en todo el bosque alrededor de la aldea
       const props = [];
@@ -4111,7 +4121,7 @@
       const d = Math.min(window.devicePixelRatio || 1, 2);
       if (cv.width !== Math.round(v.W * d) || cv.height !== Math.round(v.H * d)) { cv.width = Math.round(v.W * d); cv.height = Math.round(v.H * d); }
       const c = cv.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0);
-      c.fillStyle = "rgb(22,92,138)"; c.fillRect(0, 0, cv.width, cv.height);
+      c.fillStyle = "rgb(214,192,142)"; c.fillRect(0, 0, cv.width, cv.height);
       if (!WORLD.ready) return;
       const a = d * v.k * v.s, e = d * (v.ox + v.k * camState.tx), f = d * (v.oy + v.k * camState.ty);
       c.setTransform(a, 0, 0, a, e, f);
@@ -4609,20 +4619,10 @@
     const roadDist = (x, y) => { let m = 1e9; for (const r of WORLD_ROUTES) m = Math.min(m, distPoly(x, y, r)); return m; };
 
     function terrainBase(X, Z) {
-      const [x, y] = p2w(X, Z), d = islandD(x, y), e = coastEdge(x, y), t = e - d; let h;
-      if (t <= 0) h = Math.max(-6.5, t * 30 - 0.6);
-      else {
-        const n = fbm(x * 0.003, y * 0.006, 31), m = fbm(x * 0.008, y * 0.016, 32), beach = sstep(0, 0.07, t);
-        const dc = Math.hypot((x - 780) / 700, (y - 445) / 350), flat = sstep(0.35, 1.0, dc);
-        h = 0.35 + beach * (1.0 + flat * (n * 6.5 + m * 1.6));
-        h += Math.exp(-(Math.pow((x - 2150) / 650, 2) + Math.pow((y + 120) / 360, 2))) * (13 + m * 5) * beach;
-      }
-      if (t > 0) {
-        const kp = 1 - sstep(0.8, 1.8, Math.hypot((x - 295) / 98, (y - 430) / 43)), kl = 1 - sstep(0.8, 1.7, Math.hypot((x - 1900) / 250, (y - 560) / 115)), kr = 1 - sstep(8, 75, distPoly(x, y, RIVER));
-        const k = Math.max(kp, kl, kr); h = h * (1 - k) + (-1.3) * k;
-      }
-      const rd = roadDist(x, y); if (rd < 40 && t > 0) { const k = (1 - sstep(14, 40, rd)) * 0.8; h = h * (1 - k) + (0.5 + sstep(0, .07, t) * 0.9) * k; }
-      return h;
+      // Parcela del IES Playa Flamenca: explanada llana y, fuera de la valla, solares con dunas bajas
+      const [x, y] = p2w(X, Z), m = fbm(x * 0.008, y * 0.016, 32);
+      const out = sstep(100, 108, Math.max(Math.abs(X), Math.abs(Z)));
+      return 0.7 + out * (0.6 + fbm(x * 0.003, y * 0.006, 31) * 3.5) + m * 0.15;
     }
     const flatR = id => id === "pista" ? 12.5 : id === "huerto" ? 10.5 : id === "granja" || id === "mercado" ? 11 : 9;
     function terrainH(X, Z) {
@@ -4633,18 +4633,121 @@
     }
     function terrainRGB(X, Z, h) {
       const [x, y] = p2w(X, Z); const n = fbm(x * 0.004, y * 0.008, 1), f = fbm(x * 0.0035, y * 0.007, 2);
-      let c;
-      if (h < -0.15) c = lerpC([214, 196, 142], [27, 88, 130], clamp01((-h - 0.2) / 4.6));
-      else if (h < 0.85) c = lerpC([232, 214, 160], [150, 190, 96], sstep(0.45, 0.85, h));
-      else {
-        c = lerpC([128, 182, 84], [78, 140, 62], n);
-        if (f > 0.56) c = lerpC(c, [52, 106, 52], (f - 0.56) * 3.2);
-        if (h > 6.5) c = lerpC(c, [128, 128, 134], sstep(6.5, 10, h)); if (h > 12) c = lerpC(c, [245, 248, 252], sstep(12, 15.5, h));
-      }
-      const rd = roadDist(x, y); if (rd < 24 && h > 0.2) c = lerpC(c, [208, 180, 128], 1 - sstep(10, 24, rd));
+      let c = lerpC([226, 204, 156], [206, 182, 132], n); // albero del patio
+      if (f > 0.6) c = lerpC(c, [168, 160, 112], (f - 0.6) * 2.5); // matorral seco
+      const out = Math.max(X - 46, Math.abs(Z) - 100, -X - 75); if (out > 0) c = lerpC(c, [190, 160, 112], sstep(0, 6, out)); // solares de fuera
+      const inst = (X > INST.x - 8 && X < INST.x + 20 && Math.abs(Z) < 86) || (X > INST.x - 34 && X < INST.x + 40 && Z < -84 && Z > -132), plaza = Math.hypot(X, Z + 2.7) < 7;
+      if (inst || plaza) c = lerpC(c, [214, 214, 208], 0.9); // hormigón
+      if (Math.abs(X - INST.hw) < 5.5) c = Math.abs(X - INST.hw) < 0.25 ? [235, 235, 235] : [74, 76, 82]; // autovía
+      const rd = roadDist(x, y); if (rd < 24) c = lerpC(c, [222, 222, 216], 1 - sstep(10, 24, rd)); // paseos de hormigón
       return c;
     }
+    const INST = { x: -58, hw: -112 };
+    // Salas que están DENTRO del instituto (posición Z a lo largo del edificio)
+    const INDOOR = { aula: -60, lab: -36, biblioteca: -12, correo: 12, cocina: 36, radio: 60 };
     const toTHREE = c => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+
+
+    // ===================== IES PLAYA FLAMENCA (edificio en 3D) =====================
+    // Edificio largo de hormigón blanco con cubierta quebrada, planta baja acristalada,
+    // patio de albero con arbolitos en hilera, valla, letras "PLAYA FLAMENCA" y autovía al lado.
+    // Texturas procedurales (hormigón, chapa perforada, albero) para dar realismo sin descargar imágenes
+    function tex3D(kind, rep) {
+      const T = THREE, cv = document.createElement("canvas"), S = 256; cv.width = cv.height = S; const g = cv.getContext("2d"), rr = rng(kind.length * 97);
+      if (kind === "conc") { g.fillStyle = "#e4e1da"; g.fillRect(0, 0, S, S); for (let i = 0; i < 2600; i++) { const v = 200 + rr() * 45 | 0; g.fillStyle = `rgba(${v},${v - 2},${v - 6},${0.25 + rr() * 0.3})`; g.fillRect(rr() * S, rr() * S, 1 + rr() * 2, 1 + rr() * 2); } g.strokeStyle = "rgba(120,115,105,.35)"; g.lineWidth = 1; for (let k = 0; k <= 2; k++) { g.beginPath(); g.moveTo(0, k * S / 2); g.lineTo(S, k * S / 2); g.stroke(); g.beginPath(); g.moveTo(k * S / 2, 0); g.lineTo(k * S / 2, S); g.stroke(); } for (let k = 0; k < 8; k++) { g.fillStyle = "rgba(110,105,95,.45)"; g.beginPath(); g.arc(S / 8 + (k % 4) * S / 4, S / 4 + (k > 3 ? S / 2 : 0), 1.6, 0, 6.3); g.fill(); } }
+      if (kind === "perf") { g.fillStyle = "#b9bec4"; g.fillRect(0, 0, S, S); const gr = g.createLinearGradient(0, 0, S, 0); gr.addColorStop(0, "rgba(255,255,255,.12)"); gr.addColorStop(1, "rgba(0,0,0,.08)"); g.fillStyle = gr; g.fillRect(0, 0, S, S); g.fillStyle = "#4a5058"; for (let y = 4; y < S; y += 8) for (let x = (y / 8 % 2) * 4 + 4; x < S; x += 8) { g.beginPath(); g.arc(x, y, 1.9, 0, 6.3); g.fill(); } g.fillStyle = "rgba(60,64,70,.6)"; for (let x = 0; x < S; x += 64) g.fillRect(x, 0, 2, S); }
+      if (kind === "sand") { g.fillStyle = "#f6f1e8"; g.fillRect(0, 0, S, S); for (let i = 0; i < 5000; i++) { const v = rr(); g.fillStyle = v < 0.5 ? `rgba(150,120,80,${rr() * 0.35})` : `rgba(255,245,220,${rr() * 0.35})`; g.fillRect(rr() * S, rr() * S, 1 + rr() * 1.5, 1 + rr() * 1.5); } for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(120,100,70,${0.2 + rr() * 0.3})`; g.beginPath(); g.arc(rr() * S, rr() * S, 1 + rr() * 2.5, 0, 6.3); g.fill(); } }
+      if (kind === "roof") { g.fillStyle = "#9ea3a8"; g.fillRect(0, 0, S, S); for (let x = 0; x < S; x += 8) { g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x, 0, 2, S); g.fillStyle = "rgba(0,0,0,.16)"; g.fillRect(x + 5, 0, 2, S); } }
+      if (kind === "glass") { const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, "#6f8ea3"); gr.addColorStop(0.5, "#2b3b47"); gr.addColorStop(1, "#1b252d"); g.fillStyle = gr; g.fillRect(0, 0, S, S); g.fillStyle = "#c9ccce"; for (let x = 0; x < S; x += 32) g.fillRect(x, 0, 3, S); g.fillRect(0, S * 0.72, S, 3); g.fillStyle = "rgba(255,255,255,.12)"; g.beginPath(); g.moveTo(0, S); g.lineTo(S * 0.5, 0); g.lineTo(S * 0.65, 0); g.lineTo(S * 0.15, S); g.fill(); }
+      const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = I3.r ? I3.r.capabilities.getMaxAnisotropy() : 4; if (rep) t.repeat.set(rep[0], rep[1]); return t;
+    }
+    // ===================== IES PLAYA FLAMENCA (según el proyecto de Alfredo Payá) =====================
+    // Gran pieza longitudinal del aulario (más de 220 m) paralela a la autopista, envuelta en chapa perforada,
+    // apoyada sobre una batería de pequeños edificios de hormigón y vidrio colocados en transversal, con patios entre ellos.
+    function buildInstituto3D() {
+      const T = THREE, g = new T.Group(), X0 = INST.x + 3; I3.infoObjs = [];
+      const mk = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+      const B = (w, h, d, mat, x, y, z) => mk(new T.BoxGeometry(w, h, d), mat, x, y + h / 2, z);
+      const concT = tex3D("conc", [1, 1]), conc = new T.MeshStandardMaterial({ map: concT, roughness: 0.92, metalness: 0 });
+      const concV = (w, h) => { const t = concT.clone(); t.needsUpdate = true; t.repeat.set(w / 2.4, h / 1.2); return new T.MeshStandardMaterial({ map: t, roughness: 0.92 }); };
+      const perf = (L, H) => { const t = tex3D("perf", [L / 3, H / 3]); return new T.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.15, color: 0xffffff }); };
+      const glassM = (w) => new T.MeshStandardMaterial({ map: tex3D("glass", [w / 4, 1]), roughness: 0.1, metalness: 0.2 });
+      const roofM = new T.MeshStandardMaterial({ map: tex3D("roof", [30, 4]), roughness: 0.6, metalness: 0.25 });
+      const dark = new T.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.6, metalness: 0.5 });
+      // 1) pabellones bajos transversales (hormigón + vidrio) con patios entre ellos
+      const pav = [[-74, 8, 16], [-58, 9, 13], [-42, 7, 15], [-27, 9, 12], [-12, 8, 16], [3, 7, 13], [18, 9, 15], [33, 8, 12], [48, 9, 16], [63, 8, 13], [77, 7, 12]];
+      pav.forEach(([z, d, w], i) => {
+        B(w, 4.2, d, concV(w, 4.2), X0 + w / 2 - 6, 0, z);
+        B(0.12, 3, d - 1.6, glassM(d), X0 + w - 6 + 0.07, 0.5, z); // frente acristalado al patio
+        B(w - 1, 3, 0.12, glassM(w), X0 + w / 2 - 6.2, 0.5, z + d / 2 + 0.07);
+        B(w + 0.4, 0.3, d + 0.4, conc, X0 + w / 2 - 6, 4.2, z); // losa
+        if (i < pav.length - 1) { const z2 = (z + d / 2 + pav[i + 1][0] - pav[i + 1][1] / 2) / 2; // patio: parterre + árbol + gradas
+          B(5, 0.35, 3.5, M3(0x6b5a3a, { roughness: 1 }), X0 + 12, 0.7, z2); if (i % 2) for (let k = 0; k < 3; k++) B(6, 0.4, 1.1, conc, X0 + 3, 0.7 + k * 0.4, z2 - 2 + k * 1.1); }
+      });
+      // 2) aulario elevado: caja larga de chapa perforada con cubierta quebrada
+      const L = 160, Y0 = 4.5, H = 7.5, W = 13, segs = 12;
+      for (let k = 0; k < segs; k++) {
+        const z = -L / 2 + (k + 0.5) * L / segs, h = H + Math.sin(k * 1.3) * 1.1 + (k % 3 === 0 ? 0.8 : 0), len = L / segs + 0.05;
+        B(W, h, len, perf(len, h), X0, Y0, z);
+        B(W - 0.3, h - 0.6, len, dark, X0, Y0 + 0.3, z); // interior oscuro visto a través de la chapa
+        B(W + 0.3, 0.25, len + 0.1, roofM, X0, Y0 + h, z);
+        B(W + 0.35, 0.5, 0.6, conc, X0, Y0 + h - 0.2, z + len / 2); // junta de cubierta
+      }
+      { const hb = mk(new T.BoxGeometry(W + 1, 9, L), new T.MeshBasicMaterial({ visible: false }), X0, Y0 + 4.5, 0); hb.castShadow = hb.receiveShadow = false; hb.userData.info = "aulario"; I3.infoObjsPre = hb; }
+      // celosía metálica vista en fachada (vigas diagonales)
+      const trussM = new T.MeshStandardMaterial({ color: 0x5c6167, roughness: 0.5, metalness: 0.8 });
+      [X0 - W / 2 - 0.12, X0 + W / 2 + 0.12].forEach(x => { for (let z = -L / 2 + 4; z < L / 2; z += 8) { const d = mk(new T.BoxGeometry(0.2, 8.4, 0.25), trussM, x, Y0 + 3.8, z); d.rotation.x = ((z / 8) | 0) % 2 ? 0.75 : -0.75; } B(0.25, 0.35, L, trussM, x - Math.sign(x - X0) * 0, Y0 + 0.2, 0); B(0.25, 0.35, L, trussM, x, Y0 + 7.2, 0); });
+      // cabeza sur volada sobre la entrada
+      B(W + 2, 6, 18, perf(18, 6), X0 + 1, 6, L / 2 + 8); B(W + 2.3, 0.3, 18.3, roofM, X0 + 1, 12, L / 2 + 8); B(4, 6, 4, conc, X0 - 2, 0, L / 2 + 4);
+      // 3) pabellón deportivo: al final del aulario, del lado de la autovía (como en Google Maps y las fotos)
+      const gz = -112, gx = X0 - 12, GW = 24, GD = 30; B(GW, 7, GD, concV(GD, 7), gx, 0, gz);
+      const gymRoofM = new T.MeshStandardMaterial({ map: tex3D("roof", [10, 3]), roughness: 0.45, metalness: 0.15, color: 0xf1f3f5 });
+      const fold = (z0, len, h1, h2) => { const pr = new T.Shape(); pr.moveTo(-GW / 2 - 0.3, 0); pr.lineTo(GW / 2 + 0.3, 0); pr.lineTo(2, h2); pr.lineTo(-1, h1); pr.closePath(); const gg = new T.ExtrudeGeometry(pr, { depth: len, bevelEnabled: false }); gg.translate(0, 0, -len / 2); const m = mk(gg, gymRoofM, gx, 7, z0); return m; };
+      const f1 = fold(gz - GD / 4, GD / 2, 6.5, 5.2); f1.rotation.y = 0.04; const f2 = fold(gz + GD / 4, GD / 2, 4.8, 6.2); f2.rotation.y = -0.04;
+      B(0.15, 4, GD - 4, glassM(GD), gx + GW / 2 + 0.1, 1.5, gz); // ventanal hacia la pista
+      // muros de hormigón que abrazan la cubierta (testero y lateral hacia la autovía)
+      B(1.2, 12, GD + 2, concV(GD, 12), gx - GW / 2 - 0.6, 0, gz); B(GW + 2.4, 11, 1.2, concV(GW, 11), gx, 0, gz - GD / 2 - 0.6);
+      // vestuarios con lucernarios y escalera exterior, entre el pabellón y el aulario
+      const vx = gx - 3, vz = gz + GD / 2 + 8; B(12, 4.5, 16, concV(16, 4.5), vx, 0, vz); B(12.4, 0.3, 16.4, conc, vx, 4.5, vz);
+      const skyM = new T.MeshStandardMaterial({ color: 0xbfd4e2, roughness: 0.08, metalness: 0.4 });
+      for (let k = 0; k < 5; k++) { B(1.4, 0.35, 2.4, conc, vx - 3, 4.8, vz - 6 + k * 3); B(1.1, 0.06, 2.0, skyM, vx - 3, 5.15, vz - 6 + k * 3); }
+      for (let k = 0; k < 9; k++) B(3.2, 4.5 - k * 0.5, 0.9, conc, vx + 3.4, 0, vz - 7 + k * 0.9);
+      const rail = M3(0xe8e8e8, { metalness: 0.7, roughness: 0.3 }); B(0.08, 0.08, 8.5, rail, vx + 5.1, 4.4, vz - 3.4);
+      // frontón del lado de la autovía
+      const fx0 = gx - 16; B(1, 6, 16, concV(16, 6), fx0 - 5, 0, vz); B(10, 6, 1, concV(10, 6), fx0, 0, vz - 8); B(10, 6, 1, concV(10, 6), fx0, 0, vz + 8);
+      // pista de baloncesto del lado del patio
+      const ct = document.createElement("canvas"); ct.width = 512; ct.height = 512; const k2 = ct.getContext("2d"); k2.fillStyle = "#d9d6cf"; k2.fillRect(0, 0, 512, 512); k2.strokeStyle = "#b5483c"; k2.lineWidth = 5; k2.strokeRect(30, 30, 452, 452); k2.beginPath(); k2.moveTo(30, 256); k2.lineTo(482, 256); k2.stroke(); k2.beginPath(); k2.arc(256, 256, 50, 0, 7); k2.stroke(); [30, 482].forEach(y => { k2.beginPath(); k2.arc(256, y, 130, y < 256 ? 0 : Math.PI, y < 256 ? Math.PI : 2 * Math.PI); k2.stroke(); });
+      const ctex = new T.CanvasTexture(ct); ctex.colorSpace = T.SRGBColorSpace; ctex.anisotropy = 8; const cx0 = gx + GW / 2 + 16; const court = mk(new T.PlaneGeometry(22, 30), new T.MeshStandardMaterial({ map: ctex, roughness: 0.9 }), cx0, 0.72, gz); court.rotation.x = -Math.PI / 2;
+      [gz - 13.5, gz + 13.5].forEach(z => { B(0.15, 3, 0.15, dark, cx0, 0.7, z); B(1.8, 1.1, 0.08, M3(0xf4f4f4), cx0, 3.4, z + (z < gz ? 0.3 : -0.3)); });
+      const gymHit = mk(new T.BoxGeometry(GW + 2, 13, GD + 2), new T.MeshBasicMaterial({ visible: false }), gx, 6.5, gz); gymHit.castShadow = gymHit.receiveShadow = false; gymHit.userData.info = "pabellon"; I3.infoObjs.push(gymHit);
+      // 4) muros de hormigón, rampas y letras de la entrada
+      B(30, 1.1, 0.5, conc, X0 + 15, 0.6, L / 2 + 18); B(0.5, 1.1, 40, conc, X0 + 30, 0.6, L / 2 - 2);
+      const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 128; const c2 = cv.getContext("2d");
+      c2.fillStyle = "#dedbd4"; c2.fillRect(0, 0, 1024, 128); c2.fillStyle = "#0d0d0d"; c2.font = "900 104px Arial Black, Arial, sans-serif"; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.fillText("PLAYA FLAMENCA", 512, 70);
+      const lt = new T.CanvasTexture(cv); lt.colorSpace = T.SRGBColorSpace; lt.anisotropy = 8;
+      const sign = new T.Mesh(new T.BoxGeometry(40, 5, 0.8), [conc, conc, conc, conc, new T.MeshStandardMaterial({ map: lt, roughness: 0.9 }), conc]); sign.position.set(X0 + 34, 3.2, 104.8); B(40.5, 0.7, 1.2, conc, X0 + 34, 0, 104.8); sign.castShadow = true; g.add(sign); sign.userData.info = "cartel"; I3.infoObjs.push(sign, I3.infoObjsPre);
+      // 5) valla perimetral
+      const fM = new T.MeshStandardMaterial({ color: 0xc4c8cc, metalness: 0.6, roughness: 0.35, transparent: true, opacity: 0.75 });
+      [[56, -134, 56, 104], [INST.x - 37, -134, INST.x - 37, 104], [INST.x - 37, -134, 56, -134], [INST.x - 37, 104, 56, 104]].forEach(([ax, az, bx2, bz]) => {
+        const Lf = Math.hypot(bx2 - ax, bz - az), ry = Math.atan2(bx2 - ax, bz - az);
+        const w = mk(new T.BoxGeometry(0.08, 1.6, Lf), fM, (ax + bx2) / 2, 1.9, (az + bz) / 2); w.rotation.y = ry; w.castShadow = false;
+        const b2 = mk(new T.BoxGeometry(0.45, 1.1, Lf), conc, (ax + bx2) / 2, 0.55 + 0.5, (az + bz) / 2); b2.rotation.y = ry; });
+      // 6) arbolado joven en hileras sobre el albero (como en las fotos)
+      const trunk = M3(0x7a5c36), crowns = [M3(0x6f8f3a, { flatShading: true }), M3(0x87a04a, { flatShading: true }), M3(0x5d7f33, { flatShading: true })];
+      for (let z = -92; z <= 92; z += 7) [INST.x + 34, INST.x + 41, 42].forEach((x, k) => { if (((z / 7 | 0) + k) % 2) return; mk(new T.CylinderGeometry(0.1, 0.14, 2.4, 6), trunk, x, 1.9, z); const cr = mk(new T.IcosahedronGeometry(0.85, 1), crowns[Math.abs(k + (z | 0)) % 3], x, 3.6, z); cr.scale.set(1, 1.25, 1); });
+      // 7) autovía del Mediterráneo con talud, biondas y coches
+      const asph = new T.MeshStandardMaterial({ color: 0x3c3e42, roughness: 0.95 });
+      B(13, 0.08, 300, asph, INST.hw, 0.68, 0);
+      [-6.7, 6.7, 0].forEach(o => B(o ? 0.15 : 0.5, 0.7, 300, o ? M3(0xb9bec4, { metalness: 0.7, roughness: 0.3 }) : conc, INST.hw + o, 0.7, 0));
+      for (let z = -148; z < 148; z += 6) [-3.2, 3.2].forEach(o => B(0.15, 0.02, 2.5, M3(0xf2f2f2), INST.hw + o, 0.77, z));
+      const cars = [0xffffff, 0xb22d2d, 0x2f5fb8, 0x9aa0a6, 0x1f1f1f, 0xd9d4c7];
+      I3.cars = [];
+      for (let k = 0; k < 14; k++) { const lane = k % 2 ? 1 : -1, cg = new T.Group(), body = M3(cars[k % 6], { metalness: 0.6, roughness: 0.3 });
+        const b1 = new T.Mesh(new T.BoxGeometry(1.7, 0.7, 4), body); b1.position.y = 0.55; const b2 = new T.Mesh(new T.BoxGeometry(1.5, 0.55, 2.2), new T.MeshStandardMaterial({ color: 0x1a2128, roughness: 0.1, metalness: 0.8 })); b2.position.set(0, 1.15, -0.2); cg.add(b1, b2);
+        cg.traverse(o => { if (o.isMesh) o.castShadow = true; }); cg.position.set(INST.hw + lane * (lane > 0 ? 4.8 : 1.6), 0.7, -100 + k * 15); cg.userData.v = lane * (14 + (k % 3) * 3); g.add(cg); I3.cars.push(cg); }
+      if (LITE()) g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+      return g;
+    }
 
     function labelSprite(text, bg) {
       const cv = document.createElement("canvas"); cv.width = 512; cv.height = 96; const g = cv.getContext("2d");
@@ -4655,15 +4758,15 @@
 
     function init3D() {
       const box = document.getElementById("island3dBox"), canvas = document.getElementById("island3dCanvas"), lite = LITE();
-      const r = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: "high-performance" });
-      r.setPixelRatio(lite ? 1 : Math.min(window.devicePixelRatio || 1, 2)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+      const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      I3.prMax = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2); I3.prMin = Math.min(1, I3.prMax); r.setPixelRatio(I3.prMax); I3.pr = I3.prMax; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.outputColorSpace = THREE.SRGBColorSpace;
       if (!lite) { r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; }
-      const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe3f5); scene.fog = new THREE.Fog(0xbfe3f5, 140, 430);
-      const cam = new THREE.PerspectiveCamera(45, 1, 0.5, 900);
-      const hemi = new THREE.HemisphereLight(0xdff1ff, 0x6a8a55, 0.9), sun = new THREE.DirectionalLight(0xfff1d6, 1.35);
-      sun.position.set(60, 90, 40);
-      if (!lite) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -75; sc.right = 75; sc.top = 75; sc.bottom = -75; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0004; }
-      scene.add(hemi, sun, sun.target);
+      const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe3f5); scene.add(buildInstituto3D()); scene.fog = new THREE.Fog(0xcfe6f2, 420, 1200);
+      const cam = new THREE.PerspectiveCamera(45, 1, 0.5, 1300);
+      const hemi = new THREE.HemisphereLight(0xdcebf7, 0xc4ad85, 1.25), sun = new THREE.DirectionalLight(0xfff0db, 2.1);
+      sun.position.set(110, 150, 70);
+      if (!lite) { sun.castShadow = true; const MID = document.documentElement.classList.contains("mid"); sun.shadow.mapSize.set(MID ? 1536 : 3072, MID ? 1536 : 3072); sun.shadow.radius = 3; sun.shadow.normalBias = 0.04; const sc = sun.shadow.camera; sc.left = -130; sc.right = 130; sc.top = 130; sc.bottom = -130; sc.near = 10; sc.far = 420; sun.shadow.bias = -0.0004; }
+      const fill = new THREE.DirectionalLight(0xdfe8f2, 0.55); fill.position.set(-90, 60, -50); scene.add(hemi, sun, sun.target, fill);
       Object.assign(I3, { r, scene, cam, hemi, sun, box, tgt: new THREE.Vector3(0, 2, -4), clickables: [] });
 
       // --- terreno
@@ -4674,29 +4777,29 @@
         const c = terrainRGB(X, Z, h); cc.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b;
       }
       geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-      const terr = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })); terr.receiveShadow = true; scene.add(terr);
+      const terr = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0, map: tex3D("sand", [60, 60]) })); terr.receiveShadow = true; scene.add(terr);
       I3.terr = terr; I3.hAt = (X, Z) => terrainH(X, Z);
 
       // --- mar: fondo oscuro + agua transparente + olas
       const base = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshBasicMaterial({ color: toTHREE([27, 88, 130]) })); base.rotation.x = -Math.PI / 2; base.position.y = -6.6; scene.add(base);
       const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshPhongMaterial({ color: 0x2aa3d8, transparent: true, opacity: 0.74, shininess: 110, specular: 0xbfe6ff, depthWrite: false }));
-      sea.rotation.x = -Math.PI / 2; scene.add(sea); I3.sea = sea;
+      sea.rotation.x = -Math.PI / 2; sea.visible = false; base.material.color = toTHREE([196, 168, 120]); base.position.y = 0.6; scene.add(sea); I3.sea = sea;
       const wc = document.createElement("canvas"); wc.width = wc.height = 256; const wg = wc.getContext("2d"); wg.fillStyle = "#000"; wg.fillRect(0, 0, 256, 256);
       for (let k = 0; k < 140; k++) { wg.strokeStyle = `rgba(255,255,255,${0.15 + Math.random() * 0.4})`; wg.lineWidth = 1 + Math.random() * 2; const x = Math.random() * 256, y = Math.random() * 256; wg.beginPath(); wg.moveTo(x, y); wg.quadraticCurveTo(x + 14, y - 4, x + 30, y); wg.stroke(); }
       const wt = new THREE.CanvasTexture(wc); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(70, 70);
       const waves = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshBasicMaterial({ map: wt, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }));
-      waves.rotation.x = -Math.PI / 2; waves.position.y = 0.03; scene.add(waves); I3.waveTex = wt;
+      waves.rotation.x = -Math.PI / 2; waves.position.y = 0.03; waves.visible = false; scene.add(waves); I3.waveTex = wt;
 
       // --- vegetación (instanciada)
       const rr = rng(20260), buildPts = CAMPUS.map(c => [...w2p(c.x, c.y), flatR(c.id) + 1.8]), pine = [], leaf = [], rock = [], palm = [];
       const nearBuild = (X, Z) => buildPts.some(b => Math.hypot(b[0] - X, b[1] - Z) < b[2]);
       const cap = lite ? 230 : 640;
       for (let gz = -100; gz <= 100 && (pine.length + leaf.length) < cap; gz += 2.1) for (let gx = -100; gx <= 100; gx += 2.1) {
-        const X = gx + (rr() - .5) * 1.8, Z = gz + (rr() - .5) * 1.8, h = terrainH(X, Z); if (h < 0.55) continue;
+        const X = gx + (rr() - .5) * 1.8, Z = gz + (rr() - .5) * 1.8, h = terrainH(X, Z); if (h < 0.55) continue; if (((X > INST.x - 16 && X < INST.x + 28 && Math.abs(Z) < 92) || (X > INST.x - 38 && X < INST.x + 44 && Z < -80 && Z > -136)) || Math.max(Math.abs(X), Math.abs(Z)) < 99 && Math.abs(Math.max(Math.abs(X), Math.abs(Z)) - 98) < 2 || Math.abs(X - INST.hw) < 9) continue;
         const [x, y] = p2w(X, Z); if (roadDist(x, y) < 130 || nearBuild(X, Z, 9.5) || Math.hypot((x - 780) / 560, (y - 445) / 300) < 1) continue;
         const f = fbm(x * 0.0035, y * 0.007, 2), q = rr();
-        if (h < 1.5 && q < 0.045) { palm.push([X, h, Z, 0.9 + rr() * 0.5]); continue; }
-        if (h > 1.4 && ((f > 0.54 && q < 0.5) || q < 0.03) && (pine.length + leaf.length) < cap) { (h > 5.2 || rr() < 0.5 ? pine : leaf).push([X, h, Z, 0.85 + rr() * 0.7, rr() * 6.28]); }
+        if (q < 0.006) { palm.push([X, h, Z, 0.9 + rr() * 0.5]); continue; }
+        if (h > 0.5 && ((f > 0.6 && q < 0.1) || q < 0.008) && (pine.length + leaf.length) < cap) { (rr() < 0.85 ? leaf : pine).push([X, h, Z, 0.85 + rr() * 0.7, rr() * 6.28]); }
         else if (h > 1.4 && q > 0.985) rock.push([X, h, Z, 0.5 + rr() * 1.0, rr() * 6.28]);
       }
       const dummy = new THREE.Object3D(), inst = (g, m, list, yoff, shadow) => {
@@ -4752,7 +4855,9 @@
       I3.clickables = I3.clickables.filter(o => !o.userData.bid); I3.lights = I3.lights.filter(l => l.keep);
       const lite = LITE();
       CAMPUS.forEach(c => {
-        if (c.id === "mesas") return; const [X, Z] = w2p(c.x, c.y), Y = terrainH(X, Z); const grp = new THREE.Group(); grp.position.set(X, Y, Z); grp.userData.bid = c.id;
+        if (c.id === "mesas") return; let [X, Z] = w2p(c.x, c.y), Y = terrainH(X, Z); const grp = new THREE.Group(); grp.userData.bid = c.id;
+        if (INDOOR[c.id] !== undefined) { X = INST.x + 3; Z = INDOOR[c.id]; grp.position.set(X, 0, Z); const open = state.pts >= c.req, zone = new THREE.Mesh(new THREE.BoxGeometry(20, 18, 20), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); zone.position.y = 9; grp.add(zone); const sp = labelSprite((open ? "" : "🔒 ") + (c.n || c.id).replace(/^[^\p{L}]+/u, "") + (open ? "" : " · " + c.req + " pts"), open ? "#fffaf0" : "#ffe9a8"); sp.position.set(0, 20 + (Object.keys(INDOOR).indexOf(c.id) % 2) * 2.4, 0); grp.add(sp); G.add(grp); I3.clickables.push(grp); return; }
+        grp.position.set(X, Y, Z);
         const open = state.pts >= c.req;
         if (open && BUILD3D[c.id]) { grp.add(BUILD3D[c.id]()); const nm = (c.n || c.id).replace(/^[^\p{L}]+/u, ""); const sp = labelSprite(nm); sp.position.set(0, ({ faro: 20, radio: 19, granja: 12.5, pista: 3.6, huerto: 3.4, mercado: 6.5 })[c.id] || 9.5, 0); grp.add(sp); }
         else if (!open) { const site = bx(8, 3, 8, M3(0xffffff, { transparent: true, opacity: 0.18 }), 0, 0, 0); site.castShadow = false; grp.add(site); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(8, 3, 8)), new THREE.LineBasicMaterial({ color: 0xfffaf0 })); ed.position.y = 1.5; grp.add(ed); const sp = labelSprite("🚧 " + (c.n || c.id).replace(/^[^\p{L}]+/u, "") + " · " + c.req + " pts", "#ffe9a8"); sp.position.set(0, 6, 0); grp.add(sp); }
@@ -4838,11 +4943,21 @@
     function pick3D(e) {
       if (build.on) { build3DTap(e); return; }
       const r = I3.box.getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      I3.scene.updateMatrixWorld(true); const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, I3.cam); const hit = rc.intersectObjects(I3.clickables, true)[0]; if (!hit) return;
+      I3.scene.updateMatrixWorld(true); const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, I3.cam); const hit = rc.intersectObjects([...I3.clickables, ...(I3.infoObjs || [])], true)[0]; if (!hit) return;
+      if (hit.object.userData.info) { iesInfo(hit.object.userData.info); return; }
       let o = hit.object; while (o && o.userData.bid === undefined && o.userData.aid === undefined) o = o.parent; if (!o) return;
       if (o.userData.bid !== undefined) { const c = CAMPUS.find(x => x.id === o.userData.bid); if (o.userData.bid === "faro") showToast("🗼 El faro guía a los barcos de noche… y a ti hacia la verdad."); else openBuildingInterior(o.userData.bid); }
-      else { const a = LIVING_ACTORS[o.userData.aid], nm = (state.mascotaData[a.id] && state.mascotaData[a.id].name) || a.id; showToast(`🦩 ${nm}: ${a.act || a.activity || "paseando por la isla"}`); }
+      else { const a = LIVING_ACTORS[o.userData.aid], nm = (state.mascotaData[a.id] && state.mascotaData[a.id].name) || a.id; showToast(`🦩 ${nm}: ${a.act || a.activity || "paseando por el instituto"}`); }
     }
+    const IES_INFO = {
+      cartel: ["🦩 IES Playa Flamenca", `<p><b>Instituto de Educación Secundaria</b> en Playa Flamenca (Orihuela Costa, Alicante), junto a la autovía del Mediterráneo.</p>
+        <p>Aquí reside el <b>ciclo formativo de Dietética</b>. Profesorado y alumnado han creado <b>«Sin bulos en el plato»</b> para animar a todo el mundo a aprender nutrición jugando y a desmontar mitos sobre la alimentación.</p>
+        <p>Nuestra mascota es un <b>flamenco</b> 🦩, en honor al nombre del instituto. Explora el campus: dentro del edificio están el aula, el laboratorio, la biblioteca, el correo, la cocina y la radio; fuera, en el patio, la granja, la pista, el huerto y el mercado.</p>
+        <p style="opacity:.75;font-size:.85rem">Edificio proyectado por el arquitecto Alfredo Payá Benedito.</p>`],
+      aulario: ["🏫 Aulario", `<p>La gran pieza alargada, paralela a la autovía, alberga las aulas. Está envuelta en <b>chapa perforada</b> que filtra el sol del Mediterráneo y se apoya sobre pabellones bajos de hormigón y vidrio con patios entre ellos.</p><p>Toca los rótulos del tejado para entrar en cada sala.</p>`],
+      pabellon: ["🏀 Pabellón deportivo", `<p>El gimnasio tiene una <b>cubierta plegada</b> metálica abrazada por muros de hormigón. A su lado están los vestuarios con lucernarios, la escalera exterior, el frontón y la pista polideportiva.</p><p>💡 Tras hacer deporte: agua para hidratarte y una comida con hidratos y proteína para recuperarte.</p>`]
+    };
+    function iesInfo(k) { const d = IES_INFO[k]; if (!d) return; document.getElementById("iesInfoTitle").textContent = d[0]; document.getElementById("iesInfoBody").innerHTML = d[1]; document.getElementById("iesInfoBg").classList.add("open"); }
     function canBuildAt3D(x, y, h, ignoreId) {
       if (h < 0.55) return "No se puede construir en el agua ni en la orilla";
       if (h > 8) return "Demasiado alto para construir";
@@ -4861,7 +4976,9 @@
       else { showToast("Elige un objeto de la lista"); return; }
       saveState(); renderFreeDecor(); renderBuildPanel();
     }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && I3.on && !I3.raf) I3.raf = requestAnimationFrame(loop3D); });
     function loop3D(ts) {
+      if (document.hidden) { I3.raf = 0; return; }
       if (!I3.on) { I3.raf = 0; return; } I3.raf = requestAnimationFrame(loop3D);
       const v = document.getElementById("view-aldea"); if (!v || v.classList.contains("hidden")) return;
       if (LITE() && ts - I3.last < 34) return; const dt = Math.min(0.1, (ts - (I3.last || ts)) / 1000); I3.last = ts; I3.t += dt;
@@ -4871,13 +4988,26 @@
       if (I3.fx.flame) { I3.fx.flame.scale.set(1 + Math.sin(I3.t * 11) * 0.12, 1 + Math.sin(I3.t * 7.3) * 0.2, 1 + Math.cos(I3.t * 9) * 0.12); if (I3.fx.fireLight) I3.fx.fireLight.intensity *= 0.98 + Math.random() * 0.04; }
       if (I3.fx.faroBeam) I3.fx.faroBeam.rotation.y += dt * 0.9; if (I3.fx.radioLamp) I3.fx.radioLamp.visible = Math.sin(I3.t * 5) > -0.2;
       if (!I3.drag) { }
-      if (I3.extraTick) I3.extraTick(dt, ts);
-      cam3D(); I3.r.render(I3.scene, I3.cam);
+      if (I3.extraTick) I3.extraTick(dt, ts); if (I3.cars) I3.cars.forEach(c => { c.position.z += c.userData.v * dt; if (c.position.z > 112) c.position.z = -112; if (c.position.z < -112) c.position.z = 112; });
+      cam3D(); I3.r.render(I3.scene, I3.cam); autoQuality3D(dt);
+    }
+
+    // Ajuste automático: si va lento baja resolución, luego sombras y detalle; si va sobrado, recupera resolución.
+    function autoQuality3D(dt) {
+      const q = I3.q || (I3.q = { acc: 0, n: 0, level: 0, warm: 0 }); if (dt <= 0) return;
+      q.warm += dt; if (q.warm < 2) return; q.acc += dt; q.n++; if (q.acc < 2.5) return;
+      const fps = q.n / q.acc; q.acc = 0; q.n = 0; const r = I3.r;
+      if (fps < 40) {
+        if (r.shadowMap.enabled && I3.pr <= 1.5) { r.shadowMap.enabled = false; I3.sun.castShadow = false; I3.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+        else if (I3.pr > I3.prMin) { I3.pr = Math.max(I3.prMin, I3.pr - 0.25); r.setPixelRatio(I3.pr); resize3D(); }
+        else if (false) { r.shadowMap.enabled = false; I3.sun.castShadow = false; I3.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+        else if (q.level < 1) { q.level = 1; I3.scene.traverse(o => { if (o.isLineSegments || (o.isInstancedMesh && o.count > 200)) o.visible = false; }); I3.scene.fog.near = 320; I3.scene.fog.far = 800; I3.cam.far = 850; I3.cam.updateProjectionMatrix(); }
+      } else if (fps > 56 && I3.pr < I3.prMax) { I3.pr = Math.min(I3.prMax, I3.pr + 0.25); r.setPixelRatio(I3.pr); resize3D(); }
     }
     function loadThree() { return new Promise((res, rej) => { if (window.THREE) return res(); const s = document.createElement("script"); s.src = "three.min.js"; s.onload = res; s.onerror = () => rej(new Error("three.min.js no encontrado")); document.head.appendChild(s); }); }
-    async function toggle3D(force) {
+    async function toggle3D(force) { force = true;
       const wrap = document.getElementById("villageCanvasWrap"), box = document.getElementById("island3dBox"), want = force === undefined ? !I3.on : force;
-      if (!want) { I3.on = false; wrap.classList.remove("is3d"); box.style.display = "none"; document.getElementById("btn3d").textContent = "🏝️ Isla 3D"; try { localStorage.setItem("sbp_view3d", "0"); } catch (_) { } return; }
+      if (!want) { I3.on = false; wrap.classList.remove("is3d"); box.style.display = "none"; document.getElementById("btn3d").textContent = "🏫 Instituto 3D"; try { localStorage.setItem("sbp_view3d", "0"); } catch (_) { } return; }
       if (I3.loading) return; I3.loading = true;
       const L = document.getElementById("worldLoading"); if (L) { L.innerHTML = "🏝️ Preparando la isla en 3D…"; L.style.display = "flex"; }
       try { await loadThree(); await new Promise(r => setTimeout(r, 30)); if (!I3.ready) init3D(); }
@@ -5177,7 +5307,7 @@
       const rr = rng(777), dummy = new THREE.Object3D(), ticks = [], T = THREE;
       const mt = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85 }, o || {}));
       const buildPts = CAMPUS.map(c => [...w2p(c.x, c.y), flatR(c.id) + 2.5]);
-      const nearB = (X, Z) => buildPts.some(q => Math.hypot(q[0] - X, q[1] - Z) < q[2]);
+      const nearB = (X, Z) => ((X > INST.x - 16 && X < INST.x + 28 && Math.abs(Z) < 92) || (X > INST.x - 38 && X < INST.x + 44 && Z < -80 && Z > -136)) || Math.abs(X - INST.hw) < 9 || buildPts.some(q => Math.hypot(q[0] - X, q[1] - Z) < q[2]);
       const soft = (rgb, size) => { const cv = document.createElement("canvas"); cv.width = cv.height = size || 64; const g = cv.getContext("2d"), r = cv.width / 2, gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.width); return new T.CanvasTexture(cv); };
       const place = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = !lite; return m; };
 
@@ -5194,7 +5324,7 @@
       for (let i = 0; i < (lite ? 6 : 14); i++) { const m = new T.Sprite(new T.SpriteMaterial({ map: cTex, transparent: true, opacity: 0.85, depthWrite: false, fog: false })); const s = 70 + rr() * 70; m.scale.set(s * 2, s, 1); m.position.set(-280 + rr() * 560, 80 + rr() * 40, -280 + rr() * 560); m.userData.v = 1.5 + rr() * 2.5; scene.add(m); clouds.push(m); }
 
       // 3) espuma de la orilla
-      if (I3.terr) { const g2 = I3.terr.geometry.clone(), pos = g2.attributes.position, col = new Float32Array(pos.count * 4); for (let i = 0; i < pos.count; i++) { const h = pos.getY(i), a = Math.exp(-Math.pow((h + 0.08) / 0.42, 2)) * 0.9; col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = h > -1.6 && h < 0.9 ? a : 0; pos.setY(i, 0.06); } g2.setAttribute("color", new T.BufferAttribute(col, 4)); g2.deleteAttribute("normal");
+      if (false) { const g2 = I3.terr.geometry.clone(), pos = g2.attributes.position, col = new Float32Array(pos.count * 4); for (let i = 0; i < pos.count; i++) { const h = pos.getY(i), a = Math.exp(-Math.pow((h + 0.08) / 0.42, 2)) * 0.9; col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = h > -1.6 && h < 0.9 ? a : 0; pos.setY(i, 0.06); } g2.setAttribute("color", new T.BufferAttribute(col, 4)); g2.deleteAttribute("normal");
         const foam = new T.Mesh(g2, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); foam.renderOrder = 2; scene.add(foam); ticks.push((dt, t) => { foam.material.opacity = 0.6 + 0.35 * Math.sin(t * 1.3); }); }
 
       // 4) muelle y barcos (en la costa sur)
@@ -5203,7 +5333,7 @@
       for (let k = 0; k < 6; k++) [-1.5, 1.5].forEach(x => pier.add(place(new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 2.6, 6), mt(0x4a2f18)), x, -0.5, coastZ - 2.2 + k * 1.8))); scene.add(pier);
       const boat = (hull, sail) => { const g = new T.Group(); g.add(place(new T.Mesh(new T.BoxGeometry(3.8, 0.7, 1.4), mt(hull)), 0, 0.15, 0)); const bow = new T.Mesh(new T.CylinderGeometry(0.7, 0.01, 1.2, 4), mt(hull)); bow.rotation.z = -Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(2.3, 0.15, 0); g.add(bow); g.add(place(new T.Mesh(new T.BoxGeometry(3.4, 0.08, 1.2), mt(0xc8964f)), 0, 0.52, 0));
         if (sail) { g.add(place(new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 5, 6), mt(0x6d4222)), -0.2, 2.9, 0)); const s = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: sail, side: T.DoubleSide, roughness: 0.9 })); s.geometry.setAttribute("position", new T.Float32BufferAttribute([0, 5.2, 0, 0, 1.0, 0, 3.0, 1.0, 0], 3)); s.geometry.computeVertexNormals(); s.position.set(-0.1, 0.4, 0); g.add(s); } return g; };
-      const boats = [[boat(0xe8e3d8, 0xfffaf0), 7, coastZ + 13, 0.4], [boat(0x2b6cb0, null), -4.5, coastZ + 8.5, 1.9], [boat(0xc0392b, 0xe8590c), 15, coastZ + 25, 3.1]]; boats.forEach(b => { b[0].position.set(b[1], 0, b[2]); b[0].rotation.y = b[3] * 0.5; scene.add(b[0]); });
+      const boats = []; pier.visible = false;
       ticks.push((dt, t) => boats.forEach((b, i) => { b[0].position.y = Math.sin(t * 1.1 + i * 2) * 0.14; b[0].rotation.z = Math.sin(t * 0.9 + i) * 0.05; b[0].rotation.x = Math.cos(t * 0.8 + i) * 0.04; }));
 
       // 5) gaviotas
@@ -5223,13 +5353,13 @@
       lamps.forEach((p, i) => { dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.position.set(p[0], p[1] + 1.7, p[2]); dummy.updateMatrix(); poles.setMatrixAt(i, dummy.matrix); dummy.position.set(p[0], p[1] + 3.5, p[2]); dummy.updateMatrix(); heads.setMatrixAt(i, dummy.matrix); }); poles.count = heads.count = lamps.length; scene.add(poles, heads);
 
       // 8) granja: molino, pajares y ovejas
-      const [fx, fz] = w2p(1520, 340), mill = new T.Group(); { const my = terrainH(fx + 13, fz + 9); mill.position.set(fx + 13, my, fz + 9); mill.add(place(new T.Mesh(new T.CylinderGeometry(1.2, 2.0, 8, 8), mt(0xf1e7d0)), 0, 4, 0)); mill.add(place(new T.Mesh(new T.ConeGeometry(1.7, 2.2, 8), mt(0x8a5a33)), 0, 9.1, 0)); const hub = new T.Group(); hub.position.set(0, 7.6, 1.7); for (let k = 0; k < 4; k++) { const bl = new T.Mesh(new T.BoxGeometry(0.7, 6.4, 0.12), mt(0xfffaf0)); bl.position.y = 3.4; const pv = new T.Group(); pv.rotation.z = k * Math.PI / 2; pv.add(bl); hub.add(pv); } mill.add(hub); scene.add(mill); ticks.push((dt) => { hub.rotation.z += dt * 0.7; }); }
+      const [fx, fz] = w2p(1520, 340), mill = new T.Group(); { const my = terrainH(fx + 3, fz + 9); mill.position.set(fx - 8, my, fz + 9); mill.add(place(new T.Mesh(new T.CylinderGeometry(1.2, 2.0, 8, 8), mt(0xf1e7d0)), 0, 4, 0)); mill.add(place(new T.Mesh(new T.ConeGeometry(1.7, 2.2, 8), mt(0x8a5a33)), 0, 9.1, 0)); const hub = new T.Group(); hub.position.set(0, 7.6, 1.7); for (let k = 0; k < 4; k++) { const bl = new T.Mesh(new T.BoxGeometry(0.7, 6.4, 0.12), mt(0xfffaf0)); bl.position.y = 3.4; const pv = new T.Group(); pv.rotation.z = k * Math.PI / 2; pv.add(bl); hub.add(pv); } mill.add(hub); scene.add(mill); ticks.push((dt) => { hub.rotation.z += dt * 0.7; }); }
       [[-9, 6], [-11.5, 4.2]].forEach(p => { const hx = fx + p[0], hz = fz + p[1]; const g = new T.Group(); g.add(place(new T.Mesh(new T.CylinderGeometry(1.5, 1.5, 1.6, 12), mt(0xe3c261)), 0, 0.8, 0), place(new T.Mesh(new T.ConeGeometry(1.5, 1.2, 12), mt(0xd9b24c)), 0, 2.2, 0)); g.position.set(hx, terrainH(hx, hz), hz); scene.add(g); });
       const sheep = []; for (let i = 0; i < (lite ? 4 : 8); i++) { const g = new T.Group(); const bd = new T.Mesh(new T.IcosahedronGeometry(0.55, 1), mt(0xf6f2e8, { flatShading: true })); bd.scale.set(1.35, 1, 1); bd.position.y = 0.85; bd.castShadow = !lite; g.add(bd); const hd = new T.Mesh(new T.SphereGeometry(0.26, 8, 6), mt(0x3a3a3a)); hd.position.set(0.8, 1.0, 0); g.add(hd); [[-0.4, 0.22], [-0.4, -0.22], [0.4, 0.22], [0.4, -0.22]].forEach(q => { const l = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.6, 5), mt(0x3a3a3a)); l.position.set(q[0], 0.3, q[1]); g.add(l); }); g.userData = { tx: fx - 2 + (rr() - 0.5) * 16, tz: fz + 11 + (rr() - 0.5) * 12, wait: rr() * 3 }; g.position.set(g.userData.tx, 0, g.userData.tz); g.scale.setScalar(0.9); scene.add(g); sheep.push(g); }
       ticks.push((dt, t) => sheep.forEach((g, i) => { const u = g.userData; const dx = u.tx - g.position.x, dz = u.tz - g.position.z, d = Math.hypot(dx, dz); if (d > 0.3) { g.position.x += dx / d * dt * 0.9; g.position.z += dz / d * dt * 0.9; g.rotation.y += (Math.atan2(-dz, dx) - g.rotation.y) * Math.min(1, dt * 4); g.children[0].position.y = 0.85 + Math.abs(Math.sin(t * 8 + i)) * 0.07; } else { u.wait -= dt; if (u.wait < 0) { u.tx = fx - 2 + (Math.random() - 0.5) * 16; u.tz = fz + 11 + (Math.random() - 0.5) * 12; u.wait = 2 + Math.random() * 4; } } g.position.y = terrainH(g.position.x, g.position.z); }));
 
       // 9) puente sobre el río
-      { const [bx, bz] = w2p(1625, 697), br = new T.Group(); br.position.set(bx, 0.95, bz); br.rotation.y = -0.42; br.add(place(new T.Mesh(new T.BoxGeometry(15, 0.3, 3.4), mt(0x9a6a3c)), 0, 0, 0)); for (let k = 0; k < 15; k++) br.add(place(new T.Mesh(new T.BoxGeometry(0.1, 0.05, 3.4), mt(0x5a3a1e)), -7 + k, 0.17, 0)); [-1.6, 1.6].forEach(z => { br.add(place(new T.Mesh(new T.BoxGeometry(15, 0.14, 0.14), mt(0x6d4222)), 0, 1.0, z)); for (let k = 0; k < 6; k++) br.add(place(new T.Mesh(new T.BoxGeometry(0.16, 1.0, 0.16), mt(0x6d4222)), -7 + k * 2.8, 0.6, z)); }); scene.add(br); }
+      { const [bx, bz] = w2p(1625, 697), br = new T.Group(); br.position.set(bx - 24, 0.95, bz); br.rotation.y = -0.42; br.add(place(new T.Mesh(new T.BoxGeometry(15, 0.3, 3.4), mt(0x9a6a3c)), 0, 0, 0)); for (let k = 0; k < 15; k++) br.add(place(new T.Mesh(new T.BoxGeometry(0.1, 0.05, 3.4), mt(0x5a3a1e)), -7 + k, 0.17, 0)); [-1.6, 1.6].forEach(z => { br.add(place(new T.Mesh(new T.BoxGeometry(15, 0.14, 0.14), mt(0x6d4222)), 0, 1.0, z)); for (let k = 0; k < 6; k++) br.add(place(new T.Mesh(new T.BoxGeometry(0.16, 1.0, 0.16), mt(0x6d4222)), -7 + k * 2.8, 0.6, z)); }); scene.add(br); }
 
       // 10) humo (chimenea de la cocina y hoguera) y luciérnagas
       const mkSmoke = (x, y, z) => { const n = lite ? 16 : 36, g = new T.BufferGeometry(), arr = new Float32Array(n * 3), age = new Float32Array(n).map(() => Math.random() * 4); g.setAttribute("position", new T.BufferAttribute(arr, 3)); const p = new T.Points(g, new T.PointsMaterial({ map: soft("235,235,235", 64), size: 2.4, transparent: true, opacity: 0.35, depthWrite: false, color: 0xdddddd })); scene.add(p); ticks.push((dt) => { for (let i = 0; i < n; i++) { age[i] += dt; if (age[i] > 4) age[i] = 0; const a = age[i]; arr[i * 3] = x + Math.sin(a * 1.3 + i) * 0.5 + a * 0.5; arr[i * 3 + 1] = y + a * 1.5; arr[i * 3 + 2] = z + Math.cos(a * 1.1 + i) * 0.4; } g.attributes.position.needsUpdate = true; }); };
@@ -5256,7 +5386,7 @@
     };
     let _tried3D = false;
     function switchTab(tab) {
-      if (tab === "aldea" && !_tried3D && !LITE()) { _tried3D = true; let pref = null; try { pref = localStorage.getItem("sbp_view3d"); } catch (_) { } if (pref !== "0") setTimeout(() => toggle3D(true), 120); }
+      if (tab === "aldea" && !_tried3D) { _tried3D = true; setTimeout(() => toggle3D(true), 120); }
       window.switchTab = switchTab;
       try {
         const wrap = document.getElementById("villageCanvasWrap");
